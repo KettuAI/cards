@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  #tables {
+    position: relative;
+  }
+  .table {
+    position: absolute;
+    border: 1px solid var(--border-default);
+    border-radius: 10px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+  .title {
+    height: 32px;
+    padding: 0 12px;
+    overflow: hidden;
+    background: var(--bg-subtle);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 32px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .column {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    height: 27px;
+    padding: 0 12px;
+    font: 12px/27px var(--font-mono);
+    white-space: nowrap;
+  }
+  .column span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .type {
+    color: var(--text-tertiary);
+  }
+  .links {
+    color: color-mix(in oklab, var(--series-1) 82%, var(--text-primary));
+  }
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  path {
+    fill: none;
+    stroke: var(--series-1);
+    stroke-width: 1.5;
+  }
+  circle {
+    fill: var(--series-1);
+  }
+</style>
+<div id="tables"></div>
+<script>
+  const TITLE = 32
+  const COLUMN = 27
+  const box = document.getElementById('tables')
+  let data = null
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+  const svg = (name, attributes) => {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', name)
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
+    return node
+  }
+
+  function draw() {
+    if (!data) return
+    const tables = []
+    for (const [name, column, type = '', target = ''] of data.rows) {
+      let table = tables.find((other) => other.name === name)
+      if (!table) tables.push((table = { name, columns: [] }))
+      const [to, field = ''] = target.trim().split('.')
+      table.columns.push({ name: column ?? '', type, to, field })
+    }
+    if (tables.length === 0) return
+
+    // The table most others point at stands in the middle of the first row.
+    const pointedAt = (table) =>
+      tables.filter((other) => other !== table && other.columns.some((c) => c.to === table.name))
+        .length
+    const hub = tables.reduce((best, table) => (pointedAt(table) > pointedAt(best) ? table : best))
+    if (tables.length > 2 && pointedAt(hub) > 1) {
+      tables.splice(tables.indexOf(hub), 1)
+      tables.splice(1, 0, hub)
+    }
+
+    const width = box.clientWidth
+    const across = Math.min(tables.length, width < 420 ? 2 : 3)
+    const gap = width < 460 ? 28 : 52
+    const wide = (width - gap * (across - 1)) / across
+    const bottoms = []
+    tables.forEach((table, i) => {
+      const at = i % across
+      table.height = TITLE + table.columns.length * COLUMN + 6
+      table.x = at * (wide + gap)
+      table.y = i < across ? 0 : bottoms[at] + 24
+      bottoms[at] = table.y + table.height
+    })
+
+    const lines = svg('svg', {})
+    const drawn = tables.map((table) => {
+      const node = el('table')
+      Object.assign(node.style, {
+        left: `${table.x}px`,
+        top: `${table.y}px`,
+        width: `${wide}px`,
+        height: `${table.height}px`,
+      })
+      const title = el('title', table.name)
+      title.title = table.name
+      node.append(title)
+      table.columns.forEach((column, i) => {
+        const target = tables.find((other) => other.name === column.to)
+        const row = el(target ? 'column links' : 'column')
+        const name = document.createElement('span')
+        name.textContent = column.name
+        const type = document.createElement('span')
+        type.className = 'type'
+        type.textContent = column.type
+        row.append(name, type)
+        node.append(row)
+        if (!target || target === table) return
+        const field = Math.max(0, target.columns.findIndex((other) => other.name === column.field))
+        const y1 = table.y + TITLE + (i + 0.5) * COLUMN
+        const y2 = target.y + TITLE + (field + 0.5) * COLUMN
+        const right = target.x > table.x
+        const same = target.x === table.x
+        const x1 = right || same ? table.x + wide : table.x
+        const x2 = right && !same ? target.x : target.x + wide
+        const bend = same ? x1 + 22 : (x1 + x2) / 2
+        lines.append(
+          svg('path', { d: `M${x1} ${y1}C${bend} ${y1} ${bend} ${y2} ${x2} ${y2}` }),
+          svg('circle', { cx: x1, cy: y1, r: 3 }),
+          svg('circle', { cx: x2, cy: y2, r: 3 }),
+        )
+      })
+      return node
+    })
+    box.style.height = `${Math.max(...bottoms)}px`
+    box.replaceChildren(...drawn, lines)
+  }
+
+  kettu.card.on('data', (next) => {
+    data = next
+    draw()
+  })
+  let width = 0
+  new ResizeObserver(() => {
+    if (box.clientWidth === width) return
+    width = box.clientWidth
+    draw()
+  }).observe(box)
+</script>

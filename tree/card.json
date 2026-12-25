@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "tree",
+  "version": "1.0.0",
+  "name": { "en": "File tree", "zh-CN": "目录树" },
+  "description": {
+    "en": "Files in their folders, with what is new, changed or gone.",
+    "zh-CN": "把文件按文件夹排好，标出新增、改动和删除。"
+  },
+  "use": "shows files in folders, or which files a plan changes",
+  "columns": ["Path", "New, Changed or Removed", "Note"],
+  "license": "MIT"
+}

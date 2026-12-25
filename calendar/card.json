@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "calendar",
+  "version": "1.0.0",
+  "name": { "en": "Month calendar", "zh-CN": "日历" },
+  "description": {
+    "en": "A number for each day of a month, darker for more.",
+    "zh-CN": "每天一个数，一眼看出哪几天多。"
+  },
+  "use": "gives one number per day over a month",
+  "columns": ["Date YYYY-MM-DD", "Value"],
+  "license": "MIT"
+}

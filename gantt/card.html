@@ -1,0 +1,207 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: var(--names) 1fr;
+    align-items: center;
+  }
+  .name {
+    padding-right: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .track {
+    position: relative;
+    height: 34px;
+  }
+  .head .track {
+    height: 24px;
+  }
+  .body {
+    position: relative;
+  }
+  .lines {
+    position: absolute;
+    inset: 0 0 0 var(--names);
+  }
+  .line {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--border-subtle);
+  }
+  .line.today {
+    width: 1.5px;
+    background: var(--danger);
+  }
+  .day {
+    position: absolute;
+    translate: -50% 0;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .day:first-child {
+    translate: 0 0;
+  }
+  .day.today {
+    translate: -50% 0;
+    color: var(--danger);
+    font-weight: 600;
+  }
+  .bar {
+    position: absolute;
+    top: 9px;
+    height: 16px;
+    border-radius: 5px;
+    background: var(--series-1);
+  }
+  .bar.done {
+    background: color-mix(in srgb, var(--text-tertiary) 45%, var(--bg-surface));
+  }
+  .bar.wait {
+    background: color-mix(in srgb, var(--series-1) 26%, var(--bg-surface));
+  }
+  .milestone {
+    position: absolute;
+    top: 11px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    rotate: 45deg;
+    border-radius: 2.5px;
+    background: var(--text-primary);
+  }
+  .note {
+    position: absolute;
+    top: 8px;
+    padding-inline: 7px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .note.before {
+    translate: -100% 0;
+  }
+</style>
+<div id="plan"></div>
+<script>
+  const DAY = 864e5
+  const plan = document.getElementById('plan')
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  // "12-24", "2026-12-24", "12/24" or "12月24日". Without a year it is the one that puts the day
+  // nearest to `near`, so a plan may run past New Year.
+  function dayOf(text, near) {
+    const found = /(?:(\d{4})\D)?(\d{1,2})\D(\d{1,2})/.exec(text ?? '')
+    if (!found) return null
+    const [, year, month, day] = found
+    if (year) return Date.UTC(+year, month - 1, +day)
+    const middle = new Date(near).getUTCFullYear()
+    return [middle - 1, middle, middle + 1]
+      .map((y) => Date.UTC(y, month - 1, +day))
+      .sort((a, b) => Math.abs(a - near) - Math.abs(b - near))[0]
+  }
+
+  const label = (time) => {
+    const date = new Date(time)
+    return `${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+  }
+
+  function stateOf(text = '') {
+    if (/done|finished|complete|完成|已/i.test(text) && !/not|未/i.test(text)) return 'done'
+    if (/not|wait|todo|next|later|未|没|等|待/i.test(text)) return 'wait'
+    return 'running'
+  }
+
+  function draw({ rows, set, narrow, language }) {
+    const now = new Date()
+    const today = dayOf(set.today, now) ?? Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+    const tasks = []
+    for (const [name, start, end, who, state] of rows) {
+      const from = dayOf(start, tasks[0]?.from ?? today)
+      if (from === null) continue
+      const to = Math.max(from, dayOf(end, from) ?? from)
+      tasks.push({ name, from, to, who: who ?? '', state: stateOf(state) })
+    }
+    if (tasks.length === 0) return
+
+    const first = Math.min(...tasks.map((task) => task.from))
+    const last = Math.max(...tasks.map((task) => task.to))
+    const start = first - DAY
+    const end = last + Math.max(3 * DAY, (last - first) * 0.1)
+    const at = (time) => ((time - start) / (end - start)) * 100
+    const names = narrow ? 96 : 148
+    // Less than this apart, two dates would touch; the first one stands wholly after its line.
+    const near = (42 / Math.max(160, document.body.clientWidth - names)) * 100
+    const showsToday = today >= start && today <= end
+
+    // A line a week, or as many weeks as leaves room for the days.
+    const step = Math.ceil((end - first) / (7 * DAY) / (narrow ? 4 : 7)) * 7 * DAY
+    const lines = []
+    for (let time = first; time < end; time += step) lines.push(time)
+
+    const chart = document.createElement('div')
+    chart.style.setProperty('--names', `${names}px`)
+    const head = el('row head')
+    const days = el('track')
+    for (const time of lines) {
+      if (showsToday && Math.abs(at(time) - at(today)) < near * (time === first ? 1.4 : 1)) continue
+      const day = el('day', label(time))
+      day.style.left = `${at(time)}%`
+      days.append(day)
+    }
+    const body = el('body')
+    const grid = el('lines')
+    for (const time of lines) {
+      const line = el('line')
+      line.style.left = `${at(time)}%`
+      grid.append(line)
+    }
+    if (showsToday) {
+      const day = el('day today', /^zh/.test(language) ? '今天' : 'Today')
+      day.style.left = `${at(today)}%`
+      days.append(day)
+      const line = el('line today')
+      line.style.left = `${at(today)}%`
+      grid.append(line)
+    }
+    head.append(el(''), days)
+    body.append(grid)
+
+    for (const task of tasks) {
+      const row = el('row')
+      const name = el('name', task.name)
+      name.title = task.name
+      const track = el('track')
+      const point = task.from === task.to
+      const right = at(task.to + (point ? DAY / 2 : DAY))
+      const left = at(point ? task.from + DAY / 2 : task.from)
+      const mark = el(point ? 'milestone' : `bar ${task.state}`)
+      mark.style.left = `${left}%`
+      if (!point) mark.style.width = `${right - left}%`
+      const note = el('note', point ? label(task.from) : task.who)
+      const before = right > (narrow ? 72 : 82)
+      if (before) note.classList.add('before')
+      const gap = point ? 8 : 0
+      // Past the line of today when it would lie on the name.
+      const clear = showsToday && right < at(today) && at(today) - right < near ? at(today) : right
+      note.style.left = before ? `calc(${left}% - ${gap}px)` : `calc(${clear}% + ${gap}px)`
+      track.append(mark, note)
+      row.append(name, track)
+      body.append(row)
+    }
+    chart.append(head, body)
+    plan.replaceChildren(chart)
+  }
+
+  kettu.card.on('data', draw)
+</script>

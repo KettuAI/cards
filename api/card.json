@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "api",
+  "version": "1.0.0",
+  "name": { "en": "API calls", "zh-CN": "接口说明" },
+  "description": {
+    "en": "HTTP calls with their method, path and answer.",
+    "zh-CN": "列出接口的方法、路径、用途和返回。"
+  },
+  "use": "documents HTTP endpoints",
+  "columns": ["Method", "Path", "What it does", "Returns"],
+  "license": "MIT"
+}

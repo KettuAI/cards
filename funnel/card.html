@@ -1,0 +1,101 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .step {
+    display: grid;
+    grid-template-columns: var(--names) 1fr auto 72px;
+    align-items: center;
+    gap: 14px;
+    height: 34px;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .track {
+    position: relative;
+    height: 18px;
+  }
+  .track div {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    border-radius: 5px;
+    background: var(--series-1);
+  }
+  .track .before {
+    background: color-mix(in srgb, var(--series-1) 15%, var(--bg-surface));
+  }
+  .count {
+    min-width: var(--counts);
+    font-weight: 600;
+    text-align: end;
+  }
+  .lost {
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-align: end;
+    white-space: nowrap;
+  }
+  .lost.most {
+    color: var(--danger);
+    font-weight: 600;
+  }
+</style>
+<div id="funnel"></div>
+<script>
+  const box = document.getElementById('funnel')
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+  const numberOf = (text = '') => {
+    const found = /-?[\d,]*\.?\d+/.exec(text)
+    return found ? Number(found[0].replaceAll(',', '')) : NaN
+  }
+
+  kettu.card.on('data', ({ rows, done, narrow, language }) => {
+    const steps = rows
+      .map(([name, count]) => ({ name, count: numberOf(count) }))
+      .filter(({ count }) => Number.isFinite(count))
+    if (steps.length === 0) return
+    const most = Math.max(...steps.map((step) => step.count), 1)
+    const lost = steps.map((step, i) =>
+      i > 0 && steps[i - 1].count > 0 ? 1 - step.count / steps[i - 1].count : 0,
+    )
+    const worst = done ? lost.indexOf(Math.max(...lost)) : -1
+    const longest = Math.max(...steps.map((step) => step.name.length))
+    const count = new Intl.NumberFormat(language)
+    const share = new Intl.NumberFormat(language, { style: 'percent' })
+    box.style.setProperty('--names', narrow ? '72px' : longest > 9 ? '136px' : '92px')
+    box.style.setProperty('--counts', `${count.format(most).length}ch`)
+    box.replaceChildren(
+      ...steps.map((step, i) => {
+        const row = el('step')
+        const name = el('name', step.name)
+        name.title = step.name
+        const track = el('track')
+        if (i > 0) {
+          const before = el('before')
+          before.style.width = `${(steps[i - 1].count / most) * 100}%`
+          track.append(before)
+        }
+        const now = el('')
+        now.style.width = `${(step.count / most) * 100}%`
+        track.append(now)
+        const gone = lost[i] > 0 ? `\u2212${share.format(lost[i])}` : ''
+        row.append(
+          name,
+          track,
+          el('count', count.format(step.count)),
+          el(i === worst && lost[i] > 0 ? 'lost most' : 'lost', gone),
+        )
+        return row
+      }),
+    )
+  })
+</script>

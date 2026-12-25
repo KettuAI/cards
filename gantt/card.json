@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "gantt",
+  "version": "1.0.0",
+  "name": { "en": "Gantt chart", "zh-CN": "甘特图" },
+  "description": {
+    "en": "Tasks as bars over time, with today and milestones.",
+    "zh-CN": "把任务画成时间条，标出今天和里程碑。"
+  },
+  "use": "lays out tasks with start and end dates",
+  "columns": ["Task", "Start MM-DD", "End MM-DD", "Owner", "Status"],
+  "options": [{ "name": "today", "about": "The day to mark as today, as MM-DD" }],
+  "license": "MIT"
+}

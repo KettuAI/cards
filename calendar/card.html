@@ -1,0 +1,100 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  #month {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  .weekday {
+    padding: 0 8px;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    line-height: 20px;
+  }
+  .day {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    height: 36px;
+    padding: 4px 8px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--series-1) calc(var(--share) * 1%), var(--bg-subtle));
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+  }
+  .day b {
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .day.full,
+  .day.full b {
+    color: var(--bg-surface);
+  }
+  .narrow .day,
+  .narrow .weekday {
+    padding-inline: 5px;
+  }
+  .narrow .day {
+    font-size: 10px;
+  }
+  .narrow .day b {
+    font-size: 11.5px;
+  }
+</style>
+<div id="month"></div>
+<script>
+  const DAY = 864e5
+  const month = document.getElementById('month')
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  kettu.card.on('data', ({ rows, narrow, language }) => {
+    const values = new Map()
+    let first = null
+    for (const [date = '', value = ''] of rows) {
+      const found = /(?:(\d{4})\D)?(\d{1,2})\D(\d{1,2})/.exec(date)
+      const number = /-?[\d,]*\.?\d+/.exec(value)
+      if (!found || !number) continue
+      const year = Number(found[1] ?? new Date().getFullYear())
+      first ??= { year, month: found[2] - 1 }
+      values.set(Date.UTC(year, found[2] - 1, +found[3]), Number(number[0].replaceAll(',', '')))
+    }
+    if (!first) return
+    const start = Date.UTC(first.year, first.month, 1)
+    const days = new Date(Date.UTC(first.year, first.month + 1, 0)).getUTCDate()
+    // Weeks start on Monday.
+    const lead = (new Date(start).getUTCDay() + 6) % 7
+    const most = Math.max(...values.values(), 1)
+    const names = new Intl.DateTimeFormat(language, {
+      weekday: narrow || /^zh/.test(language) ? 'narrow' : 'short',
+      timeZone: 'UTC',
+    })
+    month.className = narrow ? 'narrow' : ''
+    month.replaceChildren(
+      // January 5, 2026 is a Monday.
+      ...Array.from({ length: 7 }, (_, i) =>
+        el('weekday', names.format(Date.UTC(2026, 0, 5 + i))),
+      ),
+      ...Array.from({ length: lead }, () => el('')),
+      ...Array.from({ length: days }, (_, i) => {
+        const value = values.get(start + i * DAY)
+        const share = value ? 14 + (Math.max(0, value) / most) * 78 : 0
+        const day = el(share > 60 ? 'day full' : 'day', String(i + 1))
+        day.style.setProperty('--share', share.toFixed(0))
+        if (value !== undefined) {
+          const number = document.createElement('b')
+          number.textContent = value.toLocaleString(language)
+          day.append(number)
+        }
+        return day
+      }),
+    )
+  })
+</script>

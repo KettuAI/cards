@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "funnel",
+  "version": "1.0.0",
+  "name": { "en": "Funnel", "zh-CN": "漏斗" },
+  "description": {
+    "en": "How many are left at each step, the biggest loss in red.",
+    "zh-CN": "每一步剩多少，掉得最多的那步标红。"
+  },
+  "use": "follows how many remain at each step of a process",
+  "columns": ["Step", "Count"],
+  "license": "MIT"
+}

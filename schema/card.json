@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "schema",
+  "version": "1.0.0",
+  "name": { "en": "Table schema", "zh-CN": "表结构" },
+  "description": {
+    "en": "Database tables, their columns and how they link.",
+    "zh-CN": "画出数据表的字段和它们之间的关系。"
+  },
+  "use": "explains database tables and how they link",
+  "columns": ["Table", "Column", "Type", "Links to as table.column"],
+  "license": "MIT"
+}

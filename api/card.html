@@ -1,0 +1,78 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .call {
+    display: grid;
+    grid-template-columns: 58px 1fr auto;
+    align-items: baseline;
+    gap: 4px 12px;
+    padding-block: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .call:first-child {
+    padding-top: 2px;
+    border-top: 0;
+  }
+  .call:last-child {
+    padding-bottom: 0;
+  }
+  .method {
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--tone) 14%, transparent);
+    color: color-mix(in oklab, var(--tone) 66%, var(--text-primary));
+    font: 600 11px/18px var(--font-mono);
+    text-align: center;
+  }
+  .path {
+    font: 12.5px/1.5 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .path i {
+    color: color-mix(in oklab, var(--series-1) 80%, var(--text-primary));
+    font-style: normal;
+  }
+  .gives {
+    color: var(--text-secondary);
+    font: 12px/1.5 var(--font-mono);
+    text-align: end;
+  }
+  .does {
+    grid-column: 2 / -1;
+    color: var(--text-secondary);
+  }
+</style>
+<div id="calls"></div>
+<script>
+  const TONES = { GET: '--series-1', POST: '--series-3', DELETE: '--danger' }
+  const list = document.getElementById('calls')
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  kettu.card.on('data', ({ rows }) => {
+    list.replaceChildren(
+      ...rows.map(([method = '', path = '', does = '', gives = '']) => {
+        const name = method.toUpperCase()
+        const call = el('call')
+        call.style.setProperty('--tone', `var(${TONES[name] ?? '--series-2'})`)
+        const address = el('path')
+        // The parts to fill in, as "{id}" or ":id", stand out.
+        for (const part of path.replaceAll('`', '').split(/(\{[^}]+\}|:\w+)/)) {
+          if (!/^(?:\{|:\w)/.test(part)) address.append(part)
+          else {
+            const variable = document.createElement('i')
+            variable.textContent = part
+            address.append(variable)
+          }
+        }
+        call.append(el('method', name), address, el('gives', gives))
+        if (does) call.append(el('does', does))
+        return call
+      }),
+    )
+  })
+</script>

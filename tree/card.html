@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 27px;
+    padding-left: calc(var(--depth) * 18px);
+    font: 12.5px/1 var(--font-mono);
+    white-space: nowrap;
+  }
+  .folder {
+    color: var(--text-secondary);
+  }
+  .line svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: var(--text-tertiary);
+    stroke-width: 1.7;
+  }
+  .note {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font: 12.5px/1.5 var(--font-sans);
+    text-overflow: ellipsis;
+  }
+  .change {
+    margin-left: auto;
+    color: var(--text-tertiary);
+    font: 12px/1 var(--font-sans);
+  }
+  .new {
+    color: var(--success);
+  }
+  .gone {
+    color: var(--danger);
+  }
+  .changed {
+    color: var(--warning);
+  }
+</style>
+<div id="tree"></div>
+<script>
+  const FOLDER = 'M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'
+  const FILE =
+    'M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5'
+  const tree = document.getElementById('tree')
+
+  const el = (className, text = '') => {
+    const node = document.createElement('span')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+  const icon = (d) => {
+    const make = (name) => document.createElementNS('http://www.w3.org/2000/svg', name)
+    const svg = make('svg')
+    const path = make('path')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    path.setAttribute('d', d)
+    svg.append(path)
+    return svg
+  }
+  const line = (className, depth, name, picture) => {
+    const node = document.createElement('div')
+    node.className = `line ${className}`
+    node.style.setProperty('--depth', depth)
+    node.append(icon(picture), el('', name))
+    return node
+  }
+  const toneOf = (change) =>
+    /new|add|新|加/i.test(change)
+      ? 'new'
+      : /remove|delete|gone|删/i.test(change)
+        ? 'gone'
+        : 'changed'
+
+  kettu.card.on('data', ({ rows }) => {
+    const root = { folders: new Map(), files: [] }
+    for (const [path = '', change = '', note = ''] of rows) {
+      const parts = path.replaceAll('`', '').replace(/^\.?\//, '').split('/')
+      const file = parts.pop()
+      let folder = root
+      for (const part of parts) {
+        if (!folder.folders.has(part)) folder.folders.set(part, { folders: new Map(), files: [] })
+        folder = folder.folders.get(part)
+      }
+      if (file) folder.files.push({ name: file, change, note })
+    }
+    const lines = []
+    const walk = (folder, depth) => {
+      for (const [name, inner] of folder.folders) {
+        // Folders that hold nothing but one folder share a line, as "src/refund".
+        let shown = name
+        let last = inner
+        while (last.files.length === 0 && last.folders.size === 1) {
+          const [[next, deeper]] = last.folders
+          shown += `/${next}`
+          last = deeper
+        }
+        lines.push(line('folder', depth, shown, FOLDER))
+        walk(last, depth + 1)
+      }
+      for (const { name, change, note } of folder.files) {
+        const row = line('file', depth, name, FILE)
+        if (note) row.append(el('note', note))
+        if (change) row.append(el(`change ${toneOf(change)}`, change))
+        lines.push(row)
+      }
+    }
+    walk(root, 0)
+    tree.replaceChildren(...lines)
+  })
+</script>
