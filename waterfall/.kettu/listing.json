@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "data",
+    "finance"
+  ],
+  "examples": {
+    "en": [
+      "Why did our cloud bill go up this month?",
+      "What made the bundle smaller?"
+    ],
+    "zh-CN": [
+      "这个月云费用为什么涨了？",
+      "安装包是怎么变小的？"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/waterfall",
+  "license": "MIT"
+}

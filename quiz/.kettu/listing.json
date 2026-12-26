@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "learning",
+    "quiz"
+  ],
+  "examples": {
+    "en": [
+      "Quiz me on what you just explained",
+      "Help me memorize these ten words"
+    ],
+    "zh-CN": [
+      "就你刚讲的内容考考我",
+      "帮我背下这十个单词"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/quiz",
+  "license": "MIT"
+}

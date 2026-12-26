@@ -25,7 +25,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/cards-dark.png">
-  <img src="./assets/cards-light.png" alt="The six official cards" width="788">
+  <img src="./assets/cards-light.png" alt="The twelve official cards" width="788">
 </picture>
 
 </div>
@@ -37,11 +37,17 @@ An agent in [Kettu](https://github.com/KettuAI/Kettu) writes a short `ui` block 
 | Card | An agent draws it when the reply |
 | --- | --- |
 | [Gantt chart](./gantt) | lays out tasks with start and end dates |
+| [Task board](./board) | sorts several tasks or issues by status, such as to do, doing and done |
+| [Priority matrix](./matrix) | ranks ideas, tasks or risks by two scores, such as effort and impact |
+| [Time breakdown](./trace) | breaks down where the time of a request, a build or a page load goes |
 | [API calls](./api) | documents HTTP endpoints |
-| [File tree](./tree) | shows files in folders, or which files a plan changes |
-| [Month calendar](./calendar) | gives one number per day over a month |
-| [Funnel](./funnel) | follows how many remain at each step of a process |
 | [Table schema](./schema) | explains database tables and how they link |
+| [File tree](./tree) | shows files in folders, or which files a plan changes |
+| [Waterfall chart](./waterfall) | explains why a total rose or fell, one gain or loss at a time |
+| [Funnel](./funnel) | follows how many remain at each step of a process |
+| [Heatmap](./heatmap) | compares a number across two things at once, such as weekday by hour or cohort by week |
+| [Month calendar](./calendar) | gives one number per day over a month |
+| [Quiz](./quiz) | quizzes the user, or helps them practice or remember something |
 
 Install them from **Marketplace › Cards** in Kettu.
 
@@ -54,6 +60,7 @@ my-card/
 ├── card.json    what it is and when agents draw it
 ├── card.html    how it is drawn, at most 512 KB
 ├── sample.md    one `ui` block with real contents
+├── README.md    optional, the text of its Marketplace page; README.zh-CN.md for Chinese
 └── assets/      optional pictures and fonts
 ```
 

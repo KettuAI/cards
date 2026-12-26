@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "quiz",
+  "version": "1.0.0",
+  "name": { "en": "Quiz", "zh-CN": "小测验" },
+  "description": {
+    "en": "Questions one by one, with the reason and a score.",
+    "zh-CN": "一题一题作答，马上看到对错、原因和得分。"
+  },
+  "use": "quizzes the user, or helps them practice or remember something",
+  "columns": ["Question", "Options separated by /", "Right option", "Why"],
+  "license": "MIT"
+}

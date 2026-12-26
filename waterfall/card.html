@@ -1,0 +1,166 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .step {
+    display: grid;
+    grid-template-columns: var(--names) minmax(0, 1fr) var(--counts);
+    gap: 14px;
+    align-items: center;
+    height: 34px;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .total .name,
+  .total .count {
+    font-weight: 600;
+  }
+  .track {
+    position: relative;
+    height: 34px;
+  }
+  .bar {
+    position: absolute;
+    top: 8px;
+    min-width: 2px;
+    height: 18px;
+    border-radius: 4px;
+  }
+  .total .bar {
+    background: color-mix(in srgb, var(--text-tertiary) 55%, var(--bg-surface));
+  }
+  /* The bars of totals do not start at zero when the changes would be too small to see. */
+  .total .bar.cut {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    mask-image: linear-gradient(90deg, transparent, #000 28px);
+  }
+  .rise .bar {
+    background: var(--series-1);
+  }
+  .fall .bar {
+    background: var(--series-2);
+  }
+  .better .bar {
+    background: var(--success);
+  }
+  .worse .bar {
+    background: var(--danger);
+  }
+  /* From where one step ends to where the next begins. */
+  .zero {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--text-tertiary);
+  }
+  .link {
+    position: absolute;
+    top: 26px;
+    width: 1px;
+    height: 16px;
+    background: var(--border-default);
+  }
+  .count {
+    text-align: end;
+    white-space: nowrap;
+  }
+  .better .count {
+    color: var(--success);
+  }
+  .worse .count {
+    color: var(--danger);
+  }
+</style>
+<div id="steps"></div>
+<script>
+  const box = document.getElementById('steps')
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  kettu.card.on('data', ({ rows, set, narrow, language }) => {
+    const steps = []
+    let sum = 0
+    for (const [name, text = ''] of rows) {
+      const plain = text.replace(/[\u2212\u2013\uff0d]/g, '-').replace(/\uff0b/g, '+')
+      const found = /\d[\d,]*\.?\d*|\.\d+/.exec(plain)
+      if (!name || !found) continue
+      const size = Number(found[0].replaceAll(',', ''))
+      const before = plain.slice(0, found.index)
+      const sign = before.includes('-') ? -1 : before.includes('+') ? 1 : 0
+      const change = sign !== 0 && steps.length > 0
+      const from = change ? sum : 0
+      sum = change ? sum + sign * size : (sign || 1) * size
+      steps.push({ name, change, from, to: sum })
+    }
+    if (steps.length === 0) return
+
+    const ends = steps.flatMap((step) => (step.change ? [step.from, step.to] : [step.to]))
+    const least = Math.min(...ends)
+    const most = Math.max(...ends)
+    const cut = least > 0 && steps.length > 1 && (most - least) / most < 0.35
+    const start = cut ? least - (most - least) * 0.6 : Math.min(0, least)
+    const span = Math.max(most, 0) - start || 1
+    const at = (value) => ((value - start) / span) * 100
+
+    const unit = (set.unit ?? '').trim()
+    const amount = new Intl.NumberFormat(language, { maximumFractionDigits: 2 })
+    const said = (value) => {
+      const text = amount.format(Math.abs(value))
+      return /^(?:US\$|[$€£¥])$/.test(unit) ? unit + text : text + (/^[%x\u00d7]?$/.test(unit) ? '' : ' ') + unit
+    }
+    const good = (set.good ?? '').trim().toLowerCase()
+    const counts = steps.map((step) =>
+      step.change ? `${step.to < step.from ? '\u2212' : '+'}${said(step.to - step.from)}` : `${step.to < 0 ? '\u2212' : ''}${said(step.to)}`,
+    )
+    // In letters, of which a Chinese one is worth two.
+    const longest = Math.max(
+      ...steps.map(({ name }) => name.length + (name.match(/[\u2e80-\uffef]/g)?.length ?? 0) * 0.85),
+    )
+    box.style.setProperty('--names', narrow ? '92px' : `${Math.min(190, Math.max(92, longest * 7.4))}px`)
+    box.style.setProperty('--counts', `${Math.max(...counts.map((count) => count.length)) + 1}ch`)
+    box.replaceChildren(
+      ...steps.map((step, i) => {
+        const up = step.to >= step.from
+        const kind = !step.change
+          ? 'total'
+          : good === 'up' || good === 'down'
+            ? up === (good === 'up')
+              ? 'better'
+              : 'worse'
+            : up
+              ? 'rise'
+              : 'fall'
+        const row = el(`step ${kind}`)
+        const name = el('name', step.name)
+        name.title = step.name
+        const track = el('track')
+        const from = step.change ? step.from : cut ? start : 0
+        const left = at(Math.min(from, step.to))
+        const bar = el(cut && !step.change ? 'bar cut' : 'bar')
+        bar.style.left = `${left}%`
+        bar.style.width = `${at(Math.max(from, step.to)) - left}%`
+        track.append(bar)
+        if (least < 0) {
+          const zero = el('zero')
+          zero.style.left = `${at(0)}%`
+          track.append(zero)
+        }
+        if (i < steps.length - 1) {
+          const link = el('link')
+          link.style.left = `min(${at(step.to)}%, 100% - 1px)`
+          track.append(link)
+        }
+        row.append(name, track, el('count', counts[i]))
+        return row
+      }),
+    )
+  })
+</script>

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "trace",
+  "version": "1.0.0",
+  "name": { "en": "Time breakdown", "zh-CN": "耗时分解" },
+  "description": {
+    "en": "Where the time of a request or build goes, step by step.",
+    "zh-CN": "请求或构建的每一步花了多久，标出最慢的。"
+  },
+  "use": "breaks down where the time of a request, a build or a page load goes",
+  "columns": ["Step", "Start ms", "Duration ms", "Inside which step", "Note"],
+  "options": [{ "name": "unit", "about": "The unit of both numbers when it is not ms, such as s or min" }],
+  "license": "MIT"
+}

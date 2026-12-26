@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "planning",
+    "tasks"
+  ],
+  "examples": {
+    "en": [
+      "Sort our open issues by where they are",
+      "What is everyone working on this week?"
+    ],
+    "zh-CN": [
+      "把这些 issue 按进度理一下",
+      "这周大家都在做什么？"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/board",
+  "license": "MIT"
+}

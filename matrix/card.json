@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "matrix",
+  "version": "1.0.0",
+  "name": { "en": "Priority matrix", "zh-CN": "优先级矩阵" },
+  "description": {
+    "en": "Ideas placed by two scores, with what to do first marked.",
+    "zh-CN": "按两项打分摆放，一眼看出先做哪些。"
+  },
+  "use": "ranks ideas, tasks or risks by two scores, such as effort and impact",
+  "columns": ["Name", "Effort 1-10", "Impact 1-10", "Note"],
+  "options": [
+    {
+      "name": "zones",
+      "about": "Names of the corners, separated by commas: top left, top right, bottom left, bottom right"
+    }
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "database"
+  ],
+  "examples": {
+    "en": [
+      "Explain the tables of this database",
+      "Design the tables for a booking app"
+    ],
+    "zh-CN": [
+      "讲讲这个数据库有哪些表",
+      "帮我设计一个预约应用的表结构"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/schema",
+  "license": "MIT"
+}

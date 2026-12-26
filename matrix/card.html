@@ -1,0 +1,233 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  #matrix {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: center;
+  }
+  #matrix.narrow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .field {
+    position: relative;
+    display: grid;
+    grid-template: 1fr 1fr / 1fr 1fr;
+    gap: 2px;
+    height: 264px;
+  }
+  .zone {
+    padding: 7px 10px;
+    overflow: hidden;
+    background: var(--bg-subtle);
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .zone:nth-child(1) {
+    border-start-start-radius: 10px;
+  }
+  .zone:nth-child(2) {
+    border-start-end-radius: 10px;
+    text-align: end;
+  }
+  .zone:nth-child(3) {
+    align-content: end;
+    border-end-start-radius: 10px;
+  }
+  .zone:nth-child(4) {
+    align-content: end;
+    border-end-end-radius: 10px;
+    text-align: end;
+  }
+  .zone.best {
+    background: color-mix(in srgb, var(--series-1) 11%, var(--bg-surface));
+    color: color-mix(in oklab, var(--series-1) 82%, var(--text-primary));
+    font-weight: 600;
+  }
+  .axis {
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .axis.along {
+    text-align: end;
+  }
+  .point {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--text-tertiary) 30%, var(--bg-surface));
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .point.best {
+    background: var(--series-1);
+    color: var(--on-series);
+  }
+  .field .point {
+    position: absolute;
+    margin: -11px 0 0 -11px;
+    box-shadow: 0 0 0 2px var(--bg-surface);
+  }
+  .list {
+    display: grid;
+    gap: 7px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 22px minmax(0, 1fr);
+    gap: 10px;
+    align-items: start;
+    line-height: 22px;
+  }
+  .item small {
+    display: block;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+</style>
+<div id="matrix"></div>
+<script>
+  const box = document.getElementById('matrix')
+  const RADIUS = 13
+  let data = null
+
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  const EFFORT = /effort|cost|work|difficult|complex|成本|投入|工作量|难度|复杂/i
+  const LEVELS = [
+    [/very high|很高|极高/i, 9.5],
+    [/high|large|高|大/i, 8.5],
+    [/medium|moderate|mid|中/i, 5.5],
+    [/very low|很低|极低/i, 1],
+    [/low|small|低|小/i, 2.5],
+  ]
+  function scoreOf(text = '') {
+    const found = /\d+(?:\.\d+)?/.exec(text)
+    if (found) return Number(found[0])
+    return LEVELS.find(([word]) => word.test(text))?.[1] ?? NaN
+  }
+  /** "Effort 1-10" and "Effort (1-10)" say the scale too, which the axis need not. */
+  const IN_CHINESE = { effort: '投入', cost: '成本', impact: '影响', value: '价值', likelihood: '可能性' }
+  const axisName = (text = '') => {
+    const name = text.replace(/\s*[(（]?\s*\d+\s*(?:-|\u2013|~|to|到)\s*\d+\s*[)）]?\s*$/i, '')
+    return (/^zh/.test(data.language) && IN_CHINESE[name.toLowerCase()]) || name
+  }
+
+  /** The ink that reads on the series' color, which is dark in one theme and light in the other. */
+  function setInk() {
+    const probe = el('point best')
+    document.body.append(probe)
+    const [r, g, b] = getComputedStyle(probe).backgroundColor.match(/[\d.]+/g).map(Number)
+    probe.remove()
+    const light = 0.299 * r + 0.587 * g + 0.114 * b > 150
+    document.documentElement.style.setProperty('--on-series', light ? '#111' : '#fff')
+  }
+
+  function draw() {
+    if (!data) return
+    const items = data.rows
+      .map(([name, x, y, note]) => ({ name, x: scoreOf(x), y: scoreOf(y), note: note ?? '' }))
+      .filter((item) => item.name && Number.isFinite(item.x) && Number.isFinite(item.y))
+    if (items.length === 0) return
+    const chinese = /^zh/.test(data.language)
+    const [, across = '', up = ''] = data.columns
+    const byEffort = EFFORT.test(across)
+    const named = (data.set.zones ?? '').split(/[,，、]/).map((zone) => zone.trim())
+    const usual = chinese
+      ? ['先做', '排进计划', '顺手做', '先不做']
+      : ['Do first', 'Plan', 'Fill in', 'Skip']
+    const zones = named.length === 4 ? named : byEffort ? usual : ['', '', '', '']
+    // What stands out: little effort for much, or else both scores high.
+    const best = byEffort ? 0 : 1
+
+    const most = Math.max(...items.flatMap((item) => [item.x, item.y]))
+    const scale = most <= 5 ? 5 : most <= 10 ? 10 : 100
+    const least = scale === 100 ? 0 : 1
+    const share = (score) => Math.min(1, Math.max(0, (score - least) / (scale - least)))
+
+    const chart = el('')
+    const field = el('field')
+    zones.forEach((zone, i) => field.append(el(i === best ? 'zone best' : 'zone', zone)))
+    chart.append(
+      el('axis', `\u2191 ${axisName(up)}`),
+      field,
+      el('axis along', `${axisName(across)} \u2192`),
+    )
+    const list = el('list', '', 'ol')
+    box.className = data.narrow ? 'narrow' : ''
+    box.replaceChildren(chart, list)
+
+    const { clientWidth: width, clientHeight: height } = field
+    const inset = RADIUS + 5
+    // Room for the zones' names, which stand at the top and the bottom.
+    const spots = items.map((item) => ({
+      x: inset + share(item.x) * (width - 2 * inset),
+      y: height - (inset + 12 + share(item.y) * (height - 2 * inset - 24)),
+    }))
+    // Two of the same scores stand side by side.
+    for (let round = 0; round < 60; round++) {
+      for (let i = 0; i < spots.length; i++) {
+        for (let j = 0; j < i; j++) {
+          const dx = spots[i].x - spots[j].x || 0.1
+          const dy = spots[i].y - spots[j].y
+          const apart = Math.hypot(dx, dy)
+          const push = (2 * RADIUS - apart) / 2
+          if (push <= 0) continue
+          spots[i].x += (dx / apart) * push
+          spots[j].x -= (dx / apart) * push
+          spots[i].y += (dy / apart) * push
+          spots[j].y -= (dy / apart) * push
+        }
+      }
+      for (const spot of spots) {
+        spot.x = Math.min(width - inset, Math.max(inset, spot.x))
+        spot.y = Math.min(height - inset, Math.max(inset, spot.y))
+      }
+    }
+    items.forEach((item, i) => {
+      const inBest = share(item.y) > 0.5 && (best === 0 ? share(item.x) < 0.5 : share(item.x) > 0.5)
+      const kind = inBest ? 'point best' : 'point'
+      const point = el(kind, String(i + 1))
+      point.style.left = `${spots[i].x}px`
+      point.style.top = `${spots[i].y}px`
+      field.append(point)
+      const line = el('item', '', 'li')
+      const text = el('', item.name)
+      if (item.note) text.append(el('', item.note, 'small'))
+      line.append(el(kind, String(i + 1)), text)
+      list.append(line)
+    })
+  }
+
+  setInk()
+  kettu.card.on('theme', setInk)
+  kettu.card.on('data', (next) => {
+    data = next
+    draw()
+  })
+  let width = 0
+  new ResizeObserver(() => {
+    if (box.clientWidth === width) return
+    width = box.clientWidth
+    draw()
+  }).observe(box)
+</script>

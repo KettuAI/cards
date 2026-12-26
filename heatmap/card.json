@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "heatmap",
+  "version": "1.0.0",
+  "name": { "en": "Heatmap", "zh-CN": "热力图" },
+  "description": {
+    "en": "One number across two dimensions, darker where higher.",
+    "zh-CN": "一个数字按两个方向铺开，越高颜色越深。"
+  },
+  "use": "compares a number across two things at once, such as weekday by hour or cohort by week",
+  "columns": ["Row", "A column for each value"],
+  "options": [{ "name": "unit", "about": "What the numbers are in, such as % or ms" }],
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "planning",
+    "decisions"
+  ],
+  "examples": {
+    "en": [
+      "Which of these ideas should we do first?",
+      "List the risks of this migration by how likely and how bad they are"
+    ],
+    "zh-CN": [
+      "这几个想法先做哪个？",
+      "按可能性和影响列一下这次迁移的风险"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/matrix",
+  "license": "MIT"
+}

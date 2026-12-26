@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "data",
+    "calendar"
+  ],
+  "examples": {
+    "en": [
+      "How many commits did I make each day this month?",
+      "On which days were there most orders in December?"
+    ],
+    "zh-CN": [
+      "我这个月每天提交了多少次？",
+      "12 月哪几天订单最多？"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/calendar",
+  "license": "MIT"
+}

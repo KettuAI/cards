@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "board",
+  "version": "1.0.0",
+  "name": { "en": "Task board", "zh-CN": "任务看板" },
+  "description": {
+    "en": "Tasks in columns by status, with who has them.",
+    "zh-CN": "按状态把任务分成几列，写明谁在做。"
+  },
+  "use": "sorts several tasks or issues by status, such as to do, doing and done",
+  "columns": ["Task", "Status", "Owner", "Note"],
+  "options": [{ "name": "order", "about": "Statuses from left to right, separated by commas" }],
+  "license": "MIT"
+}

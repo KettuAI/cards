@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "api"
+  ],
+  "examples": {
+    "en": [
+      "Which endpoints does this service have?",
+      "Design the API for refunds"
+    ],
+    "zh-CN": [
+      "这个服务有哪些接口？",
+      "帮我设计退款的接口"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/api",
+  "license": "MIT"
+}

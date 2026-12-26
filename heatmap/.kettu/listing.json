@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "data",
+    "analytics"
+  ],
+  "examples": {
+    "en": [
+      "At which hours do we get most errors?",
+      "Show retention by week for the last five cohorts"
+    ],
+    "zh-CN": [
+      "我们的报错集中在哪些时段？",
+      "看看最近五周新用户的留存"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/heatmap",
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "data",
+    "product"
+  ],
+  "examples": {
+    "en": [
+      "Where do people drop out of the sign-up?",
+      "Show the steps from visit to payment"
+    ],
+    "zh-CN": [
+      "注册流程里人都在哪一步走掉了？",
+      "画一下从访问到付款的每一步"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/funnel",
+  "license": "MIT"
+}

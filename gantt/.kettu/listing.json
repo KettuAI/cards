@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "planning",
+    "schedule"
+  ],
+  "examples": {
+    "en": [
+      "Plan the release for the next three weeks",
+      "Which of these tasks overlap?"
+    ],
+    "zh-CN": [
+      "帮我排一下接下来三周的发布计划",
+      "这些任务有哪些时间撞在一起？"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/gantt",
+  "license": "MIT"
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  #board {
+    display: grid;
+    grid-template-columns: repeat(var(--across), minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+  }
+  .lane {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--bg-subtle);
+  }
+  .head {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    padding: 0 4px 2px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .head span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--text-tertiary);
+    border-radius: 50%;
+  }
+  .running .dot {
+    border-color: var(--series-1);
+    background: linear-gradient(90deg, var(--series-1) 50%, transparent 50%);
+  }
+  .done .dot {
+    border-color: var(--success);
+    background: var(--success);
+  }
+  .stuck .dot {
+    border-color: var(--danger);
+    border-radius: 2px;
+    background: var(--danger);
+  }
+  .count {
+    margin-inline-start: auto;
+    color: var(--text-tertiary);
+    font-weight: 400;
+  }
+  .task {
+    padding: 8px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-surface);
+    line-height: 1.4;
+  }
+  .done .task .name {
+    color: var(--text-secondary);
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    margin-top: 3px;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+  }
+  .owner {
+    color: var(--text-secondary);
+  }
+</style>
+<div id="board"></div>
+<script>
+  const board = document.getElementById('board')
+  let data = null
+
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  function kindOf(status) {
+    if (/block|stuck|fail|hold|阻|卡住|失败|暂停/i.test(status)) return 'stuck'
+    if (/not |un(?:done|started)|to.?do|backlog|未|待|没/i.test(status)) return 'waiting'
+    if (/done|finish|complete|closed|merged|shipped|released|已|完成/i.test(status)) return 'done'
+    if (/doing|progress|running|review|test|进行|正在|中$|审|测/i.test(status)) return 'running'
+    return 'waiting'
+  }
+
+  function draw() {
+    if (!data) return
+    const lanes = []
+    const laneOf = (text) => {
+      // The mark some write before a status is the lane's own.
+      const name = text.replace(/^[\p{Extended_Pictographic}\ufe0f\s]+/u, '') || text
+      const same = lanes.find((lane) => lane.name.toLowerCase() === name.toLowerCase())
+      if (same) return same
+      lanes.push({ name, tasks: [] })
+      return lanes.at(-1)
+    }
+    for (const name of (data.set.order ?? '').split(/[,，、]/)) if (name.trim()) laneOf(name.trim())
+    // A dash is how some write an empty cell.
+    const said = (text = '') => (/^[-\u2013\u2014\s]*$/.test(text) ? '' : text)
+    for (const [name, status, owner, note] of data.rows) {
+      if (!name) continue
+      laneOf(said(status) || '\u2013').tasks.push({ name, owner: said(owner), note: said(note) })
+    }
+    if (lanes.length === 0) return
+
+    // A lane needs some 130 px for a task to read well. The rest go below, never one alone.
+    const room = Math.max(1, Math.floor((board.clientWidth + 10) / 142))
+    let across = Math.min(lanes.length, room)
+    if (across > 2 && lanes.length % across === 1) across--
+    board.style.setProperty('--across', across)
+    board.replaceChildren(
+      ...lanes.map(({ name, tasks }) => {
+        const lane = el(`lane ${kindOf(name)}`)
+        const head = el('head')
+        const title = el('', name, 'span')
+        title.title = name
+        head.append(el('dot'), title, el('count', String(tasks.length)))
+        lane.append(head)
+        for (const { name, owner, note } of tasks) {
+          const task = el('task')
+          task.append(el('name', name))
+          if (owner || note) {
+            const more = el('more')
+            if (owner) more.append(el('owner', owner, 'span'))
+            if (note) more.append(el('', note, 'span'))
+            task.append(more)
+          }
+          lane.append(task)
+        }
+        return lane
+      }),
+    )
+  }
+
+  kettu.card.on('data', (next) => {
+    data = next
+    draw()
+  })
+  let width = 0
+  new ResizeObserver(() => {
+    if (board.clientWidth === width) return
+    width = board.clientWidth
+    draw()
+  }).observe(board)
+</script>

@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "performance"
+  ],
+  "examples": {
+    "en": [
+      "Why does this request take so long?",
+      "Where does the time of our CI run go?"
+    ],
+    "zh-CN": [
+      "这个请求为什么这么慢？",
+      "我们的 CI 时间都花在哪了？"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/trace",
+  "license": "MIT"
+}

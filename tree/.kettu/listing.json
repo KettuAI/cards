@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "files"
+  ],
+  "examples": {
+    "en": [
+      "Show me how this project is laid out",
+      "Which files would this change touch?"
+    ],
+    "zh-CN": [
+      "这个项目的目录是怎么分的？",
+      "这次改动会动到哪些文件？"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/tree",
+  "license": "MIT"
+}

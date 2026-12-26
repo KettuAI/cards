@@ -1,0 +1,176 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  #map {
+    display: grid;
+    gap: 2px;
+  }
+  .top,
+  .side {
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .top {
+    align-self: end;
+    padding-bottom: 4px;
+    line-height: 1.25;
+    text-align: center;
+  }
+  .top.folds {
+    white-space: normal;
+  }
+  .side {
+    padding-inline-end: 12px;
+    line-height: 30px;
+  }
+  .cell {
+    height: 30px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 30px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .cell.none {
+    background: none;
+  }
+  .foot:not([hidden]) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 18px;
+    margin-top: 10px;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+  }
+  .said {
+    margin-inline-end: auto;
+    color: var(--text-primary);
+  }
+  .scale {
+    width: 84px;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--series-1) 7%, var(--bg-surface)),
+      var(--series-1)
+    );
+  }
+</style>
+<div id="map"></div>
+<div class="foot" id="foot" hidden></div>
+<script>
+  const map = document.getElementById('map')
+  const foot = document.getElementById('foot')
+  let data = null
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+  const numberOf = (text = '') => {
+    const found = /-?[\d,]*\.?\d+/.exec(text.replace('\u2212', '-'))
+    return found ? Number(found[0].replaceAll(',', '')) : NaN
+  }
+
+  /** In letters, of which a Chinese one is worth two. */
+  const widthOf = (text) => text.length + (text.match(/[\u2e80-\uffef]/g)?.length ?? 0) * 0.75
+
+  function draw() {
+    if (!data) return
+    const rows = data.rows.filter((row) => row.length > 1)
+    const across = Math.max(0, ...rows.map((row) => row.length - 1))
+    const values = rows.flatMap((row) => row.slice(1).map(numberOf)).filter(Number.isFinite)
+    if (values.length === 0) return
+    const least = Math.min(...values)
+    const most = Math.max(...values)
+    const unit = (data.set.unit ?? '').trim()
+    const amount = new Intl.NumberFormat(data.language, { maximumFractionDigits: 2 })
+    const short = new Intl.NumberFormat(data.language, { notation: 'compact', maximumFractionDigits: 1 })
+    const said = (value) => (/^[$€£¥]$/.test(unit) ? unit + amount.format(value) : amount.format(value) + unit)
+
+    const sides = Math.min(data.narrow ? 72 : 150, (data.narrow ? 10 : 24) + 7.5 * Math.max(...rows.map(([name]) => widthOf(name))))
+    const room = (map.clientWidth - sides) / across - 2
+    const words = values.map((value) => short.format(value) + (unit === '%' ? unit : ''))
+    // Numbers that do not fit are left out, and pointing at a cell says it below instead.
+    const fits = Math.max(...words.map((word) => word.length)) * 7 + 6 <= room
+    const heads = data.columns.slice(1)
+    const every = Math.ceil((Math.max(...heads.map(widthOf), 1) * 7) / Math.max(room, 1))
+
+    map.style.gridTemplateColumns = `${sides}px repeat(${across}, minmax(0, 1fr))`
+    const nodes = [el('top')]
+    for (let i = 0; i < across; i++) {
+      const head = heads[i] ?? ''
+      const top = el(fits && every > 1 ? 'top folds' : 'top', fits || i % every === 0 ? head : '')
+      if (!fits && every > 1) Object.assign(top.style, { overflow: 'visible', textAlign: 'start' })
+      nodes.push(top)
+    }
+    for (const row of rows) {
+      const side = el('side', row[0])
+      side.title = row[0]
+      nodes.push(side)
+      for (let i = 0; i < across; i++) {
+        const value = numberOf(row[i + 1])
+        if (!Number.isFinite(value)) {
+          nodes.push(el('cell none'))
+          continue
+        }
+        const share = most === least ? 0.5 : (value - least) / (most - least)
+        const cell = el('cell', fits ? short.format(value) + (unit === '%' ? unit : '') : '')
+        cell.style.background = `color-mix(in srgb, var(--series-1) ${Math.round(7 + share * 93)}%, var(--bg-surface))`
+        cell.dataset.said = `${row[0]} \u00b7 ${heads[i] ?? ''}: ${said(value)}`
+        cell.setAttribute('aria-label', cell.dataset.said)
+        nodes.push(cell)
+      }
+    }
+    map.replaceChildren(...nodes)
+    setInk()
+
+    foot.hidden = fits
+    if (!fits) {
+      const top = rows
+        .flatMap((row) => row.slice(1).map((text, i) => [numberOf(text), row[0], heads[i]]))
+        .reduce((best, one) => (one[0] > best[0] || !Number.isFinite(best[0]) ? one : best))
+      const line = el('said', `${top[1]} \u00b7 ${top[2] ?? ''}: ${said(top[0])}`)
+      foot.dataset.rest = line.textContent
+      foot.replaceChildren(line, el('', said(least)), el('scale'), el('', said(most)))
+    }
+  }
+
+  /** Light or dark numbers, whichever reads on the cell's own color. */
+  function setInk() {
+    const light = (color) => {
+      const parts = color.match(/-?[\d.]+/g).map(Number)
+      const [r, g, b] = color.startsWith('color(') ? parts.map((part) => part * 255) : parts
+      return 0.299 * r + 0.587 * g + 0.114 * b > 140
+    }
+    const cells = [...map.querySelectorAll('.cell:not(.none)')]
+    const inks = cells.map((cell) => (light(getComputedStyle(cell).backgroundColor) ? '#15171a' : '#fff'))
+    cells.forEach((cell, i) => (cell.style.color = inks[i]))
+  }
+
+  map.addEventListener('pointerover', ({ target }) => {
+    if (!foot.hidden) foot.firstChild.textContent = target.dataset.said ?? foot.dataset.rest
+  })
+  map.addEventListener('pointerleave', () => {
+    if (!foot.hidden) foot.firstChild.textContent = foot.dataset.rest
+  })
+  kettu.card.on('theme', () => requestAnimationFrame(setInk))
+  kettu.card.on('data', (next) => {
+    data = next
+    draw()
+  })
+  let width = 0
+  new ResizeObserver(() => {
+    if (map.clientWidth === width) return
+    width = map.clientWidth
+    draw()
+  }).observe(map)
+</script>

@@ -1,0 +1,237 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .row {
+    display: grid;
+    grid-template-columns: var(--names) minmax(0, 1fr) var(--times);
+    align-items: center;
+    min-height: 30px;
+  }
+  .head {
+    min-height: 22px;
+  }
+  .name {
+    padding-inline-end: 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .track {
+    position: relative;
+    height: 30px;
+  }
+  .head .track {
+    height: 22px;
+  }
+  .body {
+    position: relative;
+  }
+  .lines {
+    position: absolute;
+    inset: 0 var(--times) 0 var(--names);
+  }
+  .lines div {
+    position: absolute;
+    inset-block: 0;
+    width: 1px;
+    background: var(--border-subtle);
+  }
+  .tick {
+    position: absolute;
+    translate: -50% 0;
+    color: var(--text-tertiary);
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+  .tick:first-child {
+    translate: 0 0;
+  }
+  .bar {
+    position: absolute;
+    top: 8px;
+    min-width: 3px;
+    height: 14px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--series-1) 38%, var(--bg-surface));
+  }
+  .bar.whole {
+    top: 12px;
+    height: 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text-tertiary) 45%, var(--bg-surface));
+  }
+  .bar.slowest {
+    background: var(--series-1);
+  }
+  .bar.failed {
+    background: var(--danger);
+  }
+  .note {
+    position: absolute;
+    top: 6px;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .below {
+    grid-column: 1 / -1;
+    margin-top: -5px;
+    padding-bottom: 6px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .note.failed,
+  .below.failed {
+    color: var(--danger);
+  }
+  .time {
+    color: var(--text-secondary);
+    text-align: end;
+    white-space: nowrap;
+  }
+  .time.slowest {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+</style>
+<div id="trace"></div>
+<script>
+  const box = document.getElementById('trace')
+  const IN_MS = { ns: 1e-6, us: 1e-3, '\u00b5s': 1e-3, ms: 1, s: 1e3, sec: 1e3, m: 6e4, min: 6e4, h: 36e5 }
+  let data = null
+
+  const el = (className, text = '') => {
+    const node = document.createElement('div')
+    node.className = className
+    node.textContent = text
+    return node
+  }
+
+  /** "320", "320 ms", "1.2s" or "1,200" in milliseconds. */
+  function timeOf(text = '', unit = 'ms') {
+    const found = /(-?[\d,]*\.?\d+)\s*(ns|us|\u00b5s|ms|sec|s|min|m|h)?/i.exec(text)
+    if (!found) return NaN
+    const own = found[2]?.toLowerCase() ?? unit
+    return Number(found[1].replaceAll(',', '')) * (IN_MS[own] ?? 1)
+  }
+
+  function unitFor(most) {
+    if (most >= 36e5) return ['h', 36e5]
+    if (most >= 6e5) return ['min', 6e4]
+    return most >= 2e3 ? ['s', 1e3] : most >= 2 ? ['ms', 1] : ['\u00b5s', 1e-3]
+  }
+
+  /** In letters, of which a Chinese one is worth two. */
+  const widthOf = (text) => text.length + (text.match(/[\u2e80-\uffef]/g)?.length ?? 0) * 0.85
+
+  function draw() {
+    if (!data) return
+    const unit = (data.set.unit ?? 'ms').trim().toLowerCase()
+    const steps = []
+    for (const [name, start, duration, inside = '', note = ''] of data.rows) {
+      const from = timeOf(start, unit)
+      const took = timeOf(duration, unit)
+      if (!name || !Number.isFinite(from) || !Number.isFinite(took)) continue
+      const parent = steps.findLast((step) => step.name === inside.trim()) ?? null
+      if (parent) parent.whole = true
+      steps.push({ name, from, took, note, depth: parent ? parent.depth + 1 : 0, whole: false })
+    }
+    if (steps.length === 0) return
+
+    const first = Math.min(...steps.map((step) => step.from))
+    const end = Math.max(...steps.map((step) => step.from + step.took))
+    const span = end - first || 1
+    const [shown, size] = unitFor(span)
+    const amount = new Intl.NumberFormat(data.language, {
+      maximumFractionDigits: size === 1 ? 0 : span >= 2e4 ? 1 : 2,
+    })
+    /** Minutes and hours as "6m 30s" and "1h 20m", which read better than parts of one. */
+    const said = (time) => {
+      if (size < 6e4) return `${amount.format(time / size)} ${shown}`
+      const small = size === 6e4 ? 1e3 : 6e4
+      const rest = Math.round((time % size) / small)
+      const whole = Math.floor(time / size) + (rest === 60 ? 1 : 0)
+      const [big, little] = size === 6e4 ? ['m', 's'] : ['h', 'm']
+      return [whole && whole + big, rest % 60 && (rest % 60) + little].filter(Boolean).join(' ') || `0${little}`
+    }
+    const parts = steps.filter((step) => !step.whole)
+    const slowest = data.done && parts.length > 1 ? parts.reduce((a, b) => (b.took > a.took ? b : a)) : null
+
+    const names = data.narrow
+      ? 112
+      : Math.min(220, 28 + Math.max(...steps.map((step) => widthOf(step.name) * 7.2 + step.depth * 14)))
+    const times = 18 + 7.5 * Math.max(...steps.map((step) => said(step.took).length))
+    box.style.setProperty('--names', `${names}px`)
+    box.style.setProperty('--times', `${times}px`)
+    const wide = Math.max(60, box.clientWidth - names - times)
+    const at = (time) => ((time - first) / span) * 100
+
+    // Round steps, as many as leave room for their numbers.
+    const least = (span / size) * (64 / wide)
+    const power = 10 ** Math.floor(Math.log10(least))
+    const step = [1, 2, 5, 10].find((times) => times * power >= least) * power * size
+    const head = el('row head')
+    const ticks = el('track')
+    const lines = el('lines')
+    for (let time = 0; time <= span * 1.0001; time += step) {
+      const left = `${(time / span) * 100}%`
+      const line = el('')
+      line.style.left = left
+      lines.append(line)
+      if (wide * (1 - time / span) < 24 && time > 0) continue
+      const tick = el('tick', time === 0 ? `0 ${shown}` : amount.format(time / size))
+      tick.style.left = left
+      ticks.append(tick)
+    }
+    head.append(el(''), ticks, el(''))
+
+    const body = el('body')
+    body.append(lines)
+    for (const one of steps) {
+      const row = el('row')
+      const name = el('name', one.name)
+      name.title = one.name
+      name.style.paddingInlineStart = `${one.depth * (data.narrow ? 8 : 14)}px`
+      const track = el('track')
+      const failed = /error|fail|timeout|timed out|错误|失败|超时/i.test(one.note)
+      const kind = one.whole ? ' whole' : failed ? ' failed' : one === slowest ? ' slowest' : ''
+      const bar = el(`bar${kind}`)
+      const left = at(one.from)
+      const right = at(one.from + one.took)
+      bar.style.left = `${left}%`
+      bar.style.width = `${right - left}%`
+      track.append(bar)
+      if (one.note && !data.narrow) {
+        const note = el(failed ? 'note failed' : 'note', one.note)
+        note.title = one.note
+        // On the side with more room.
+        if (100 - right >= left) Object.assign(note.style, { left: `calc(${right}% + 7px)`, right: '0' })
+        else Object.assign(note.style, { right: `calc(${100 - left}% + 7px)`, left: '0', textAlign: 'end' })
+        track.append(note)
+      }
+      row.append(name, track, el(one === slowest ? 'time slowest' : 'time', said(one.took)))
+      if (one.note && data.narrow) {
+        const below = el(failed ? 'below failed' : 'below', one.note)
+        below.style.paddingInlineStart = name.style.paddingInlineStart
+        row.append(below)
+      }
+      body.append(row)
+    }
+    box.replaceChildren(head, body)
+  }
+
+  kettu.card.on('data', (next) => {
+    data = next
+    draw()
+  })
+  let width = 0
+  new ResizeObserver(() => {
+    if (box.clientWidth === width) return
+    width = box.clientWidth
+    draw()
+  }).observe(box)
+</script>

@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "waterfall",
+  "version": "1.0.0",
+  "name": { "en": "Waterfall chart", "zh-CN": "增减瀑布图" },
+  "description": {
+    "en": "What a total gained and lost from one number to the next.",
+    "zh-CN": "从一个数到另一个数，中间加了什么、减了什么。"
+  },
+  "use": "explains why a total rose or fell, one gain or loss at a time",
+  "columns": ["Step", "Total, or +/- change"],
+  "options": [
+    { "name": "unit", "about": "What the numbers are in, such as $ or MB" },
+    { "name": "good", "about": "up or down, when one of them is the better way" }
+  ],
+  "license": "MIT"
+}
