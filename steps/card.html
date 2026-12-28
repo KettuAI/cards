@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .progress {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .seg {
+    flex: 1;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--text-tertiary) 24%, var(--bg-surface));
+  }
+  .seg.done { background: var(--success); }
+  .seg.run { background: var(--series-1); }
+  .seg.fail { background: var(--danger); }
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 0 10px;
+    align-items: start;
+  }
+  .timed .step {
+    grid-template-columns: var(--tcol, 52px) 20px minmax(0, 1fr);
+  }
+  .narrow.timed .step {
+    grid-template-columns: 20px minmax(0, 1fr);
+  }
+  .time {
+    padding-top: 2px;
+    color: var(--text-tertiary);
+    font: 12px/1.4 var(--font-mono);
+    text-align: end;
+    white-space: nowrap;
+  }
+  .narrow.timed .time {
+    grid-column: 2;
+    text-align: start;
+    margin-bottom: 2px;
+  }
+  .rail {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-self: stretch;
+  }
+  .narrow.timed .rail {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .rail::after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    bottom: 0;
+    width: 1.5px;
+    background: var(--border-subtle);
+  }
+  .step:last-child .rail::after {
+    display: none;
+  }
+  .icon {
+    position: relative;
+    z-index: 1;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .step.done .icon { stroke: var(--success); }
+  .step.run .icon { stroke: var(--series-1); }
+  .step.fail .icon { stroke: var(--danger); }
+  .step.wait .icon { stroke: var(--text-tertiary); }
+  .body {
+    padding-bottom: 13px;
+    min-width: 0;
+  }
+  .step:last-child .body {
+    padding-bottom: 2px;
+  }
+  .name {
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .step.wait .name {
+    color: var(--text-secondary);
+  }
+  .step.fail .name {
+    color: var(--danger);
+  }
+  .detail {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+</style>
+<div id="card"></div>
+<script>
+  const box = document.getElementById('card')
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+  const stateOf = (text) => {
+    const s = (text ?? '').trim()
+    if (/fail|error|block|失败|出错|阻塞|✕|✗/i.test(s)) return 'fail'
+    if (/done|pass|complete|ok|finished|完成|已通过|✓|✔/i.test(s)) return 'done'
+    if (/run|progress|doing|active|current|进行|正在|执行|中$/i.test(s)) return 'run'
+    return 'wait'
+  }
+  const svgIcon = (state) => {
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg')
+    svg.setAttribute('class', 'icon')
+    svg.setAttribute('viewBox', '0 0 20 20')
+    if (state === 'done') {
+      const c = document.createElementNS(ns, 'circle')
+      c.setAttribute('cx', '10'); c.setAttribute('cy', '10'); c.setAttribute('r', '7.5')
+      const p = document.createElementNS(ns, 'path')
+      p.setAttribute('d', 'M6.8 10.2l2.2 2.3 4.4-4.8')
+      svg.append(c, p)
+    } else if (state === 'fail') {
+      const c = document.createElementNS(ns, 'circle')
+      c.setAttribute('cx', '10'); c.setAttribute('cy', '10'); c.setAttribute('r', '7.5')
+      const p = document.createElementNS(ns, 'path')
+      p.setAttribute('d', 'M7.5 7.5l5 5M12.5 7.5l-5 5')
+      svg.append(c, p)
+    } else if (state === 'run') {
+      const c = document.createElementNS(ns, 'circle')
+      c.setAttribute('cx', '10'); c.setAttribute('cy', '10'); c.setAttribute('r', '7.5')
+      const dot = document.createElementNS(ns, 'circle')
+      dot.setAttribute('cx', '10'); dot.setAttribute('cy', '10'); dot.setAttribute('r', '3')
+      dot.setAttribute('fill', 'var(--series-1)'); dot.setAttribute('stroke', 'none')
+      svg.append(c, dot)
+    } else {
+      const c = document.createElementNS(ns, 'circle')
+      c.setAttribute('cx', '10'); c.setAttribute('cy', '10'); c.setAttribute('r', '7.5')
+      svg.append(c)
+    }
+    return svg
+  }
+
+  kettu.card.on('data', ({ rows, narrow }) => {
+    const items = rows
+      .filter((r) => (r[0] ?? '').trim() !== '')
+      .map(([name = '', state = '', detail = '', time = '']) => ({
+        name: name.trim(),
+        state: stateOf(state),
+        detail: detail.trim(),
+        time: time.trim(),
+      }))
+    const timed = items.some((it) => it.time !== '')
+    box.className = `${timed ? 'timed' : ''} ${narrow ? 'narrow' : ''}`.trim()
+    if (timed) {
+      const chars = Math.min(12, Math.max(4, ...items.map((it) => it.time.length)))
+      box.style.setProperty('--tcol', `${Math.max(40, chars * 8 + 8)}px`)
+    }
+    const bar = el('progress')
+    for (const it of items) bar.append(el(`seg ${it.state}`))
+    const list = el('list', '', 'ol')
+    for (const it of items) {
+      const li = el(`step ${it.state}`, '', 'li')
+      if (timed) li.append(el('time', it.time, 'time'))
+      const rail = el('rail')
+      rail.append(svgIcon(it.state))
+      li.append(rail)
+      const body = el('body')
+      body.append(el('name', it.name))
+      if (it.detail) body.append(el('detail', it.detail, 'p'))
+      li.append(body)
+      list.append(li)
+    }
+    box.replaceChildren(bar, list)
+  })
+</script>

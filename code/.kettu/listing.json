@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "code"
+  ],
+  "examples": {
+    "en": [
+      "Walk through this retry function line by line in a code card",
+      "Annotate the key lines of this middleware snippet"
+    ],
+    "zh-CN": [
+      "用代码讲解卡片逐行讲一下这个重试函数",
+      "给这段中间件代码的关键行加上注解说明"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/code",
+  "license": "MIT"
+}

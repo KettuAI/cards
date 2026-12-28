@@ -1,0 +1,233 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .total {
+    display: inline-flex;
+    gap: 8px;
+    margin-bottom: 10px;
+    font: 12px/1.3 var(--font-mono);
+    font-weight: 600;
+  }
+  .add { color: var(--success); }
+  .del { color: var(--danger); }
+  .list {
+    display: grid;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .row:last-child {
+    border-bottom: none;
+  }
+  .narrow .row {
+    grid-template-columns: 16px minmax(0, 1fr);
+  }
+  .icon {
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--text-tertiary);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .row.added .icon { stroke: var(--success); }
+  .row.deleted .icon { stroke: var(--danger); }
+  .info {
+    min-width: 0;
+  }
+  .path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    align-items: baseline;
+    font: 12.5px/1.4 var(--font-mono);
+  }
+  .base {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .dir {
+    color: var(--text-tertiary);
+    word-break: break-all;
+  }
+  .note {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .stats {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 12px/1.3 var(--font-mono);
+    white-space: nowrap;
+  }
+  .narrow .stats {
+    grid-column: 2;
+  }
+  .bar {
+    display: inline-flex;
+    width: 52px;
+    height: 5px;
+    border-radius: 3px;
+    background: var(--bg-subtle);
+    overflow: hidden;
+  }
+  .bar .g { background: var(--success); }
+  .bar .r { background: var(--danger); }
+  .more {
+    margin-top: 8px;
+    padding: 5px 10px;
+    border: 1px solid var(--border-default);
+    border-radius: 7px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .more:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+</style>
+<div id="card"></div>
+<script>
+  const box = document.getElementById('card')
+  const FIRST = 7
+  const BAR = 52
+  let showAll = false
+  let last = null
+
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+  const fileIcon = (change) => {
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg')
+    svg.setAttribute('class', 'icon')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    const p = document.createElementNS(ns, 'path')
+    p.setAttribute('d', 'M6 3h8l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM14 3v5h5')
+    svg.append(p)
+    if (change === 'added') {
+      const m = document.createElementNS(ns, 'path')
+      m.setAttribute('d', 'M12 12v5M9.5 14.5h5')
+      svg.append(m)
+    } else if (change === 'deleted') {
+      const m = document.createElementNS(ns, 'path')
+      m.setAttribute('d', 'M9.5 14.5h5')
+      svg.append(m)
+    }
+    return svg
+  }
+  function readRow([rawPath = '', rawDiff = '', rawNote = '']) {
+    const path = rawPath.trim().replace(/^`([^`]+)`$/, '$1')
+    const plus = /\+\s*([\d,]+)/.exec(rawDiff)
+    const minus = /[-−]\s*([\d,]+)/.exec(rawDiff)
+    const added = plus ? Number(plus[1].replaceAll(',', '')) : 0
+    const removed = minus ? Number(minus[1].replaceAll(',', '')) : 0
+    const change =
+      /new|add|新增/i.test(rawDiff) || (added > 0 && removed === 0 && /new|add|新增/i.test(rawNote))
+        ? 'added'
+        : /del|remove|删/i.test(rawDiff) || (removed > 0 && added === 0 && /del|remove|删/i.test(rawNote))
+          ? 'deleted'
+          : 'modified'
+    return { path, added, removed, change, note: rawNote.trim() }
+  }
+
+  function draw() {
+    if (!last) return
+    const zh = /^zh/.test(last.language)
+    box.className = last.narrow ? 'narrow' : ''
+    const files = last.rows.filter((r) => (r[0] ?? '').trim() !== '').map(readRow)
+    const totalAdd = files.reduce((s, f) => s + f.added, 0)
+    const totalDel = files.reduce((s, f) => s + f.removed, 0)
+    const top = Math.max(1, ...files.map((f) => f.added + f.removed))
+    const counted = totalAdd + totalDel > 0
+    const folds = last.done && files.length > FIRST + 1
+    const shown = folds && !showAll ? files.slice(0, FIRST) : files
+
+    const nodes = []
+    if (counted) {
+      const sum = el('total')
+      sum.append(
+        el('add', `+${totalAdd.toLocaleString('en-US')}`, 'span'),
+        el('del', `−${totalDel.toLocaleString('en-US')}`, 'span'),
+      )
+      nodes.push(sum)
+    }
+
+    const list = el('list')
+    for (const file of shown) {
+      const row = el(`row ${file.change}`)
+      row.append(fileIcon(file.change))
+      const info = el('info')
+      const cut = file.path.lastIndexOf('/', file.path.length - 2)
+      const pathNode = el('path')
+      pathNode.append(el('base', file.path.slice(cut + 1), 'span'))
+      if (cut > 0) pathNode.append(el('dir', file.path.slice(0, cut), 'span'))
+      info.append(pathNode)
+      if (file.note) info.append(el('note', file.note))
+      row.append(info)
+      if (counted) {
+        const stats = el('stats')
+        if (file.added > 0) stats.append(el('add', `+${file.added.toLocaleString('en-US')}`, 'span'))
+        if (file.removed > 0) stats.append(el('del', `−${file.removed.toLocaleString('en-US')}`, 'span'))
+        const size = file.added + file.removed
+        const w = size === 0 ? 0 : Math.max(2, Math.round((size / top) * BAR))
+        const g = size === 0 ? 0 : Math.round((file.added / size) * w)
+        const bar = el('bar')
+        if (g > 0) {
+          const gn = el('g', '', 'span')
+          gn.style.width = `${g}px`
+          bar.append(gn)
+        }
+        if (w - g > 0) {
+          const rn = el('r', '', 'span')
+          rn.style.width = `${w - g}px`
+          bar.append(rn)
+        }
+        stats.append(bar)
+        row.append(stats)
+      }
+      list.append(row)
+    }
+    nodes.push(list)
+
+    if (folds) {
+      const btn = el(
+        'more',
+        showAll
+          ? zh
+            ? '收起文件列表'
+            : 'Show fewer files'
+          : zh
+            ? `展开其余 ${files.length - FIRST} 个文件`
+            : `Show ${files.length - FIRST} more files`,
+        'button',
+      )
+      btn.type = 'button'
+      btn.addEventListener('click', () => {
+        showAll = !showAll
+        draw()
+      })
+      nodes.push(btn)
+    }
+    box.replaceChildren(...nodes)
+  }
+
+  kettu.card.on('data', (next) => {
+    last = next
+    draw()
+  })
+</script>

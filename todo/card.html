@@ -1,0 +1,218 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 2px 10px;
+    align-items: start;
+    padding: 9px 0;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .item:first-child {
+    border-top: none;
+    padding-top: 2px;
+  }
+  .check {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    accent-color: var(--primary-from);
+    cursor: pointer;
+  }
+  .body {
+    min-width: 0;
+  }
+  .title {
+    font-weight: 500;
+    line-height: 1.45;
+    cursor: pointer;
+  }
+  .item.done .title {
+    color: var(--text-tertiary);
+    text-decoration: line-through;
+  }
+  .how {
+    margin: 3px 0 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .cmd {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 6px;
+    padding: 6px 9px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    background: var(--bg-subtle);
+    font: 12px/1.45 var(--font-mono);
+  }
+  .cmd code {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    white-space: pre;
+    font: inherit;
+  }
+  .copy {
+    flex: none;
+    padding: 2px 8px;
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font: 11.5px/1.4 var(--font-sans);
+    cursor: pointer;
+  }
+  .copy:hover {
+    color: var(--text-primary);
+  }
+  .foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .hint {
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+  .submit {
+    padding: 6px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary-from);
+    color: var(--primary-foreground);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .submit:hover:enabled {
+    background: var(--primary-hover-from);
+  }
+  .submit:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+</style>
+<div id="card"></div>
+<script>
+  const box = document.getElementById('card')
+  let data = null
+  let ticked = null
+
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+
+  function readCommand(raw) {
+    const clean = raw.trim().replace(/^`([^`]+)`$/, '$1').trim()
+    if (/^\$\s+\S/.test(clean)) return clean.replace(/^\$\s+/, '')
+    return null
+  }
+
+  function draw() {
+    if (!data) return
+    const zh = /^zh/.test(data.language)
+    const items = data.rows.filter((r) => (r[0] ?? '').trim() !== '')
+    ticked ??= Array.isArray(data.value?.ticked) ? data.value.ticked : []
+    const doneSet = new Set(ticked)
+
+    const toggle = (i) => {
+      if (doneSet.has(i)) doneSet.delete(i)
+      else doneSet.add(i)
+      ticked = [...doneSet].sort((a, b) => a - b)
+      kettu.card.keep({ ticked })
+      draw()
+    }
+
+    const list = el('list', '', 'ul')
+    items.forEach((row, i) => {
+      const done = doneSet.has(i)
+      const li = el(`item${done ? ' done' : ''}`, '', 'li')
+      const cb = document.createElement('input')
+      cb.type = 'checkbox'
+      cb.className = 'check'
+      cb.checked = done
+      cb.addEventListener('change', () => toggle(i))
+      li.append(cb)
+
+      const body = el('body')
+      const title = el('title', (row[0] ?? '').trim())
+      title.addEventListener('click', () => toggle(i))
+      body.append(title)
+
+      const how = (row[1] ?? '').trim()
+      const cmd = readCommand(how)
+      if (cmd) {
+        const bar = el('cmd')
+        bar.append(el('', cmd, 'code'))
+        const btn = el('copy', zh ? '复制' : 'Copy', 'button')
+        btn.type = 'button'
+        btn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(cmd).catch(() => {})
+          btn.textContent = zh ? '已复制' : 'Copied'
+          setTimeout(() => {
+            btn.textContent = zh ? '复制' : 'Copy'
+          }, 1400)
+        })
+        bar.append(btn)
+        body.append(bar)
+      } else if (how) {
+        body.append(el('how', how, 'p'))
+      }
+
+      const note = (row[2] ?? '').trim()
+      if (note) body.append(el('how', note, 'p'))
+
+      li.append(body)
+      list.append(li)
+    })
+
+    const foot = el('foot')
+    const count = ticked.filter((i) => i < items.length).length
+    foot.append(
+      el(
+        'hint',
+        data.set.note ?? (zh ? `已完成 ${count} / ${items.length}` : `${count} of ${items.length} done`),
+      ),
+    )
+    const submitLabel =
+      data.set.submit ??
+      (count > 0 && count < items.length
+        ? zh
+          ? `汇报已完成的 ${count} 项`
+          : `Continue (${count} done)`
+        : zh
+          ? '我做完了'
+          : 'Done, continue')
+    const btn = el('submit', submitLabel, 'button')
+    btn.type = 'button'
+    btn.disabled = !data.done || count === 0
+    btn.addEventListener('click', () => {
+      const doneItems = items
+        .filter((_, i) => doneSet.has(i))
+        .map((r) => (r[0] ?? '').trim())
+      const sep = zh ? '、' : ', '
+      kettu.card.send(zh ? `已完成：${doneItems.join(sep)}` : `Completed: ${doneItems.join(sep)}`)
+    })
+    foot.append(btn)
+    box.replaceChildren(list, foot)
+  }
+
+  kettu.card.on('data', (next) => {
+    data = next
+    draw()
+  })
+</script>

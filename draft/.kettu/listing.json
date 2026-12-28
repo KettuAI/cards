@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "writing",
+    "communication"
+  ],
+  "examples": {
+    "en": [
+      "Draft a release email to the team as a draft card",
+      "Write a short customer apology note I can edit and copy"
+    ],
+    "zh-CN": [
+      "帮我写一封发给团队的发布邮件草稿",
+      "起草一条发给用户的更新通知，方便我直接改完复制"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/draft",
+  "license": "MIT"
+}

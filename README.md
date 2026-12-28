@@ -30,7 +30,7 @@
 
 </div>
 
-An agent in [Kettu](https://github.com/KettuAI/Kettu) writes a short `ui` block in its reply, with its data as a Markdown table, and Kettu draws it as a card while it is written. Twenty kinds are built in. Cards from the Marketplace add more: once one is installed, agents draw it by themselves when it fits.
+An agent in [Kettu](https://github.com/KettuAI/Kettu) writes a short `ui` block in its reply, with its data as a Markdown table, and Kettu draws it as a card while it is written. Nine core kinds are built in (eight prompted sparingly plus `table` fallback). Cards from the Marketplace add more: once one is installed, agents draw it by themselves when it fits.
 
 ## Official cards
 
@@ -48,6 +48,16 @@ An agent in [Kettu](https://github.com/KettuAI/Kettu) writes a short `ui` block 
 | [Heatmap](./heatmap) | compares a number across two things at once, such as weekday by hour or cohort by week |
 | [Month calendar](./calendar) | gives one number per day over a month |
 | [Quiz](./quiz) | quizzes the user, or helps them practice or remember something |
+| [Timeline](./timeline) | tells what happened when, or lays out a day's schedule |
+| [Checks](./checks) | reports test, build, check or review results |
+| [Steps](./steps) | shows how far staged work has come |
+| [Key points](./points) | lists key findings, causes or takeaways with short figures |
+| [Facts](./facts) | gives structured key-value details of one server, order or setup |
+| [Checklist](./todo) | gives a checklist of manual steps or commands for the user |
+| [Draft](./draft) | hands over an email, message or post to edit and send |
+| [Changed files](./files) | summarizes files changed in a commit, pull request or diff outside this turn |
+| [Links](./links) | collects pull requests, issues, pages or references to review |
+| [Annotated code](./code) | walks through a short code snippet with line-by-line notes |
 
 Install them from **Marketplace › Cards** in Kettu.
 

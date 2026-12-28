@@ -1,0 +1,150 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 28px;
+    margin: 0;
+  }
+  .grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: minmax(76px, var(--kcol, 110px)) minmax(0, 1fr);
+    gap: 10px;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .pair.whole {
+    grid-column: 1 / -1;
+  }
+  .pair.last {
+    border-bottom: none;
+    padding-bottom: 2px;
+  }
+  dt {
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  dd {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    min-width: 0;
+  }
+  .val {
+    min-width: 0;
+    word-break: break-word;
+  }
+  .val.mono {
+    font: 12.5px/1.45 var(--font-mono);
+  }
+  .state {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+  .state.ok .dot { background: var(--success); }
+  .state.ok { color: var(--success); }
+  .state.warn .dot { background: var(--warning); }
+  .state.warn { color: var(--warning); }
+  .state.bad .dot { background: var(--danger); }
+  .state.bad { color: var(--danger); }
+  .copy {
+    margin-inline-start: auto;
+    padding: 2px 7px;
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--text-tertiary);
+    font-size: 11px;
+    cursor: pointer;
+    flex: none;
+  }
+  .copy:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+</style>
+<dl id="card" class="grid"></dl>
+<script>
+  const box = document.getElementById('card')
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+  const stateTone = (v) => {
+    if (v.length > 16) return ''
+    if (/^(?:ok|healthy|active|online|running|passed|done|正常|健康|在线|运行中|已通过)$/i.test(v)) return 'ok'
+    if (/^(?:warn|degraded|pending|waiting|slow|警告|降级|等待中)$/i.test(v)) return 'warn'
+    if (/^(?:fail|failed|error|down|offline|stopped|broken|异常|故障|离线|失败)$/i.test(v)) return 'bad'
+    return ''
+  }
+
+  kettu.card.on('data', ({ rows, narrow, language }) => {
+    const zh = /^zh/.test(language)
+    const facts = rows
+      .filter((r) => (r[0] ?? '').trim() !== '')
+      .map((r) => ({
+        name: (r[0] ?? '').trim(),
+        value: r.slice(1).map((c) => (c ?? '').trim()).filter(Boolean).join(' · '),
+      }))
+    const two = !narrow && facts.length >= 4
+    box.className = `grid${two ? ' two' : ''}`
+    const maxKey = Math.min(18, Math.max(6, ...facts.map((f) => f.name.length)))
+    box.style.setProperty('--kcol', `${Math.max(80, Math.min(156, maxKey * 8 + 18))}px`)
+
+    const wholeFlags = facts.map((f) => two && f.value.length > 34)
+    const lastIdx = new Set()
+    let col = 0
+    facts.forEach((_, i) => {
+      if (wholeFlags[i] || col === 0) lastIdx.clear()
+      lastIdx.add(i)
+      col = wholeFlags[i] || !two ? 0 : (col + 1) % 2
+    })
+
+    const nodes = facts.map((fact, i) => {
+      const pair = el(`pair${wholeFlags[i] ? ' whole' : ''}${lastIdx.has(i) ? ' last' : ''}`)
+      pair.append(el('', fact.name, 'dt'))
+      const dd = el('', '', 'dd')
+      const clean = fact.value.replace(/^`([^`]+)`$/, '$1')
+      const isCode = /^`[^`]+`$/.test(fact.value)
+      const tone = stateTone(clean)
+      if (tone) {
+        const badge = el(`state ${tone}`, '', 'span')
+        badge.append(el('dot', '', 'span'), el('', clean, 'span'))
+        dd.append(badge)
+      } else {
+        dd.append(el(`val${isCode ? ' mono' : ''}`, clean, 'span'))
+        if (isCode || /^\S*\d\S{5,}$/.test(clean)) {
+          const btn = el('copy', zh ? '复制' : 'Copy', 'button')
+          btn.type = 'button'
+          btn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(clean).catch(() => {})
+            btn.textContent = zh ? '已复制' : 'Copied'
+            setTimeout(() => {
+              btn.textContent = zh ? '复制' : 'Copy'
+            }, 1400)
+          })
+          dd.append(btn)
+        }
+      }
+      pair.append(dd)
+      return pair
+    })
+    box.replaceChildren(...nodes)
+  })
+</script>

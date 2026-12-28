@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "links",
+    "references"
+  ],
+  "examples": {
+    "en": [
+      "Collect the related PRs and issues in a links card",
+      "List these reference docs with status badges"
+    ],
+    "zh-CN": [
+      "把相关的 PR 和 Issue 整理成链接卡片",
+      "列出这几篇参考文档和当前状态"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/links",
+  "license": "MIT"
+}

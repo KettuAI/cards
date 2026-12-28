@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "summary",
+    "details"
+  ],
+  "examples": {
+    "en": [
+      "Summarize this server configuration in a facts card",
+      "Show the order details as key-value facts"
+    ],
+    "zh-CN": [
+      "用信息表卡片整理这台服务器的配置参数",
+      "把这笔订单的详细信息排成键值卡片"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/facts",
+  "license": "MIT"
+}

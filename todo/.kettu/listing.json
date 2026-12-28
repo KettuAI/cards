@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "productivity",
+    "checklist"
+  ],
+  "examples": {
+    "en": [
+      "Give me a checklist of manual steps to finish this deploy",
+      "List the setup commands I need to run myself"
+    ],
+    "zh-CN": [
+      "给我列一张需要我手动完成的发布待办清单",
+      "把要我自己执行的命令整理成待办卡片"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/todo",
+  "license": "MIT"
+}

@@ -1,0 +1,289 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .meta {
+    margin: 0 0 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  .rail {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .event {
+    display: grid;
+    grid-template-columns: var(--time-col, 72px) 18px minmax(0, 1fr);
+    gap: 0 10px;
+    align-items: start;
+  }
+  .narrow .event {
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .time {
+    padding-top: 2px;
+    color: var(--text-tertiary);
+    font: 12px/1.4 var(--font-mono);
+    text-align: end;
+    white-space: nowrap;
+  }
+  .narrow .time {
+    grid-column: 2;
+    margin-bottom: 2px;
+    text-align: start;
+  }
+  .track {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-self: stretch;
+  }
+  .narrow .track {
+    grid-row: 1 / span 2;
+    grid-column: 1;
+  }
+  .track::after {
+    content: '';
+    position: absolute;
+    top: 16px;
+    bottom: 0;
+    width: 1.5px;
+    background: var(--border-subtle);
+  }
+  .event:last-child .track::after {
+    display: none;
+  }
+  .dot {
+    position: relative;
+    z-index: 1;
+    width: 8px;
+    height: 8px;
+    margin-top: 6px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+  .event.bad .dot {
+    background: var(--danger);
+  }
+  .event.warn .dot {
+    background: var(--warning);
+  }
+  .event.ok .dot {
+    background: var(--success);
+  }
+  .body {
+    padding-bottom: 13px;
+    min-width: 0;
+  }
+  .event:last-child .body {
+    padding-bottom: 2px;
+  }
+  .what {
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .event.bad .what {
+    color: var(--danger);
+  }
+  .event.ok .what {
+    color: var(--success);
+  }
+  .detail {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .sched {
+    display: grid;
+    gap: 6px;
+  }
+  .slot {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    align-items: baseline;
+    padding: 8px 11px;
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--series-1);
+    border-radius: 8px;
+    background: var(--bg-surface);
+  }
+  .narrow .slot {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .slot.overlap {
+    border-color: color-mix(in srgb, var(--danger) 42%, var(--border-subtle));
+    border-left-color: var(--danger);
+    background: var(--danger-tint);
+  }
+  .slot.done {
+    border-left-color: var(--text-tertiary);
+    opacity: 0.72;
+  }
+  .slot-time {
+    color: var(--text-secondary);
+    font: 12px/1.4 var(--font-mono);
+    white-space: nowrap;
+  }
+  .narrow .slot-time {
+    grid-column: 1 / -1;
+  }
+  .slot-what {
+    font-weight: 500;
+    min-width: 0;
+  }
+  .slot-span {
+    color: var(--text-tertiary);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .slot-detail {
+    grid-column: 2 / -1;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .narrow .slot-detail {
+    grid-column: 1 / -1;
+  }
+  .badge {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--danger) 14%, transparent);
+    color: var(--danger);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .gap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 10px;
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+  .gap::before,
+  .gap::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    border-top: 1px dashed var(--border-subtle);
+  }
+</style>
+<div id="card"></div>
+<script>
+  const box = document.getElementById('card')
+  const RANGE = /(\d{1,2}:\d{2})\s*(?:[-–—~～]|到|至|to)\s*(\d{1,2}:\d{2})/
+  const PLAIN = /^(?:正常|普通|已?完成|done|normal|ok|—|–|-)?$/i
+  const FREE = /^(?:空档|空闲|自由时间|free|open|gap)$/i
+
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+  const mins = (text) => {
+    const m = /(\d{1,2}):(\d{2})/.exec(text ?? '')
+    return m ? Number(m[1]) * 60 + Number(m[2]) : Number.NaN
+  }
+  const fmtSpan = (m, zh) => {
+    const h = Math.floor(m / 60)
+    const r = Math.round(m % 60)
+    if (zh) return h === 0 ? `${r} 分钟` : r === 0 ? `${h} 小时` : `${h} 小时 ${r} 分钟`
+    return h === 0 ? `${r} min` : r === 0 ? `${h} h` : `${h} h ${r} m`
+  }
+  const toneOf = (text) => {
+    const s = (text ?? '').trim()
+    if (/^(?:坏|故障|异常|严重|出错|失败|中断|bad|down|error|fail|outage|broken)/i.test(s)) return 'bad'
+    if (/^(?:好了|已?恢复|已?修好|已?修复|已?解决|ok\b|fixed|resolved|recovered|restored)/i.test(s)) return 'ok'
+    if (/^(?:注意|变慢|警告|warn|degraded|slow)/i.test(s)) return 'warn'
+    return ''
+  }
+
+  kettu.card.on('data', ({ rows, narrow, language }) => {
+    const zh = /^zh/.test(language)
+    box.className = narrow ? 'narrow' : ''
+    const timed = rows.filter((r) => RANGE.test(r[0] ?? ''))
+    if (timed.length >= 2 && timed.length >= Math.ceil(rows.length * 0.6)) {
+      const items = []
+      for (const [time = '', what = '', detail = '', state = ''] of rows) {
+        const m = RANGE.exec(time)
+        if (!m || FREE.test(what.trim())) continue
+        const start = mins(m[1])
+        const end = mins(m[2])
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue
+        items.push({
+          label: `${m[1]}–${m[2]}`,
+          start,
+          end,
+          what: what.trim(),
+          detail: detail.trim(),
+          done: /^(?:已?完成|done)$/i.test(state.trim()),
+        })
+      }
+      items.sort((a, b) => a.start - b.start || a.end - b.end)
+      const list = el('sched')
+      let prevEnd = null
+      items.forEach((item, i) => {
+        const overlap =
+          (prevEnd !== null && item.start < prevEnd) ||
+          items.some((other, j) => j !== i && item.start < other.end && other.start < item.end)
+        if (prevEnd !== null && item.start - prevEnd >= 15) {
+          const gapText = zh
+            ? `空档 ${fmtSpan(item.start - prevEnd, true)}`
+            : `${fmtSpan(item.start - prevEnd, false)} free`
+          list.append(el('gap', gapText))
+        }
+        const row = el(`slot${overlap ? ' overlap' : ''}${item.done ? ' done' : ''}`)
+        row.append(el('slot-time', item.label))
+        const whatNode = el('slot-what', item.what)
+        if (overlap) whatNode.append(el('badge', zh ? '冲突' : 'Overlap', 'span'))
+        row.append(whatNode, el('slot-span', fmtSpan(item.end - item.start, zh)))
+        if (item.detail) row.append(el('slot-detail', item.detail))
+        list.append(row)
+        prevEnd = prevEnd === null ? item.end : Math.max(prevEnd, item.end)
+      })
+      box.replaceChildren(list)
+      return
+    }
+
+    const moments = rows.map(([time = '', what = '', detail = '', state]) => {
+      const said = (state ?? detail ?? '').trim()
+      const tone = toneOf(said)
+      const extra = tone || PLAIN.test(said) ? '' : said
+      const shownDetail =
+        state === undefined ? extra : [detail.trim(), extra].filter(Boolean).join(' · ')
+      return { time: time.trim(), what: what.trim(), detail: shownDetail, tone }
+    })
+    const maxLen = Math.min(18, Math.max(5, ...moments.map((m) => m.time.length)))
+    box.style.setProperty('--time-col', `${Math.max(56, maxLen * 7.6 + 8)}px`)
+
+    const nodes = []
+    const bad = moments.find((m) => m.tone === 'bad')
+    const ok = bad ? moments.slice(moments.indexOf(bad) + 1).find((m) => m.tone === 'ok') : null
+    if (bad && ok) {
+      const span = mins(ok.time) - mins(bad.time)
+      if (Number.isFinite(span) && span > 0) {
+        nodes.push(el('meta', zh ? `持续 ${fmtSpan(span, true)}` : `Duration ${fmtSpan(span, false)}`))
+      }
+    }
+
+    const rail = el('rail', '', 'ol')
+    for (const m of moments) {
+      const item = el(`event${m.tone ? ` ${m.tone}` : ''}`, '', 'li')
+      item.append(el('time', m.time, 'time'))
+      const track = el('track')
+      track.append(el('dot', '', 'span'))
+      item.append(track)
+      const body = el('body')
+      body.append(el('what', m.what))
+      if (m.detail) body.append(el('detail', m.detail))
+      item.append(body)
+      rail.append(item)
+    }
+    nodes.push(rail)
+    box.replaceChildren(...nodes)
+  })
+</script>

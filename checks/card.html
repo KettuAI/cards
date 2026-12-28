@@ -1,0 +1,273 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .strip {
+    display: flex;
+    gap: 2px;
+    height: 8px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .strip.bar {
+    gap: 1px;
+  }
+  .cell {
+    flex: 1;
+    min-width: 2px;
+    border-radius: 2px;
+    background: var(--border-default);
+  }
+  .cell.pass { background: var(--success); }
+  .cell.fail { background: var(--danger); }
+  .cell.warn { background: var(--warning); }
+  .cell.skip { background: color-mix(in srgb, var(--text-tertiary) 40%, var(--bg-surface)); }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-bottom: 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-item b {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-tertiary);
+  }
+  .dot.pass { background: var(--success); }
+  .dot.fail { background: var(--danger); }
+  .dot.warn { background: var(--warning); }
+  .dot.skip { background: var(--text-tertiary); }
+  .time {
+    margin-inline-start: auto;
+    color: var(--text-tertiary);
+    font-style: normal;
+  }
+  .list {
+    display: grid;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    gap: 4px 10px;
+    align-items: start;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .row:last-child {
+    border-bottom: none;
+  }
+  .icon {
+    width: 15px;
+    height: 15px;
+    margin-top: 2px;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .row.pass .icon { stroke: var(--success); }
+  .row.fail .icon { stroke: var(--danger); }
+  .row.warn .icon { stroke: var(--warning); }
+  .row.skip .icon { stroke: var(--text-tertiary); }
+  .name {
+    font-weight: 500;
+    min-width: 0;
+  }
+  .detail {
+    margin: 2px 0 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .output {
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: var(--bg-subtle);
+    font: 12px/1.45 var(--font-mono);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .output .bad {
+    color: var(--danger);
+  }
+  .aside {
+    color: var(--text-tertiary);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .more {
+    margin-top: 8px;
+    padding: 5px 10px;
+    border: 1px solid var(--border-default);
+    border-radius: 7px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .more:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+</style>
+<div id="card"></div>
+<script>
+  const box = document.getElementById('card')
+  const ORDER = ['fail', 'warn', 'pass', 'skip']
+  const RECEIVED = /^(?:实际|收到|得到|received|actual|got\b|\+)/i
+  let expanded = false
+  let last = null
+
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+  const svgIcon = (state) => {
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg')
+    svg.setAttribute('class', 'icon')
+    svg.setAttribute('viewBox', '0 0 20 20')
+    const p = document.createElementNS(ns, 'path')
+    p.setAttribute(
+      'd',
+      state === 'pass'
+        ? 'M4.5 10.5l3.5 3.5 7.5-8'
+        : state === 'fail'
+          ? 'M5.5 5.5l9 9M14.5 5.5l-9 9'
+          : state === 'warn'
+            ? 'M10 4.5v6.5M10 14.5h.01'
+            : 'M5 10h10',
+    )
+    svg.append(p)
+    return svg
+  }
+  const stateOf = (text) => {
+    const s = (text ?? '').trim()
+    if (/fail|error|err|broken|red|不通过|失败|出错|报错|✕|✗|❌/i.test(s)) return 'fail'
+    if (/warn|slow|flaky|注意|警告|⚠/i.test(s)) return 'warn'
+    if (/skip|todo|pending|ignore|跳过|忽略|未跑/i.test(s)) return 'skip'
+    return 'pass'
+  }
+  const countOf = (name, detail) => {
+    const m = /\((\d+)\)/.exec(name) ?? /^(\d+)\s*(?:passed|pass|failed|fail|个|项|条)/i.exec(detail)
+    const n = m ? Number(m[1]) : 1
+    return Number.isFinite(n) && n > 0 && n <= 10000 ? n : 1
+  }
+
+  function draw() {
+    if (!last) return
+    const zh = /^zh/.test(last.language)
+    const labels = zh
+      ? { pass: '通过', fail: '失败', warn: '警告', skip: '跳过' }
+      : { pass: 'Passed', fail: 'Failed', warn: 'Warn', skip: 'Skipped' }
+
+    const items = last.rows
+      .filter((r) => (r[0] ?? '').trim() !== '')
+      .map(([name = '', state = '', detail = '', aside = '']) => {
+        const st = stateOf(state || detail)
+        const ratio = /(\d+)\s*\/\s*(\d+)/.exec(`${state} ${detail}`)
+        if (ratio && st === 'pass' && Number(ratio[1]) < Number(ratio[2])) {
+          return { name: name.trim(), state: 'fail', detail: detail.trim(), aside: aside.trim(), count: Number(ratio[2]) }
+        }
+        return { name: name.trim(), state: st, detail: detail.trim(), aside: aside.trim(), count: countOf(name, detail) }
+      })
+
+    const sum = { pass: 0, fail: 0, warn: 0, skip: 0 }
+    for (const item of items) sum[item.state] += item.count
+    const total = sum.pass + sum.fail + sum.warn + sum.skip
+
+    const strip = el(`strip${total > 90 ? ' bar' : ''}`)
+    for (const part of ORDER) {
+      if (sum[part] === 0) continue
+      if (total > 90) {
+        const seg = el(`cell ${part}`)
+        seg.style.flexGrow = String(sum[part])
+        strip.append(seg)
+      } else {
+        for (let i = 0; i < sum[part]; i++) strip.append(el(`cell ${part}`))
+      }
+    }
+
+    const legend = el('legend')
+    for (const part of ORDER) {
+      if (sum[part] === 0) continue
+      const item = el('legend-item', '', 'span')
+      item.append(el(`dot ${part}`, '', 'span'), el('', labels[part], 'span'), el('', String(sum[part]), 'b'))
+      legend.append(item)
+    }
+    if (last.set.time) legend.append(el('time', last.set.time, 'em'))
+
+    const loud = items.filter((it) => it.state === 'fail' || it.state === 'warn')
+    const quiet = items.filter((it) => it.state !== 'fail' && it.state !== 'warn')
+    const folds = last.done && loud.length > 0 && quiet.length > 2
+    const shown = folds && !expanded ? [...loud, ...quiet.slice(0, 1)] : [...loud, ...quiet]
+
+    const list = el('list')
+    for (const item of shown) {
+      const row = el(`row ${item.state}`)
+      row.append(svgIcon(item.state))
+      const body = el('')
+      body.append(el('name', item.name))
+      const parts = item.detail.split(/\\n|<br\s*\/?>|\n/).filter(Boolean)
+      if (parts[0]) body.append(el('detail', parts[0], 'p'))
+      if (parts.length > 1) {
+        const out = el('output')
+        parts.slice(1).forEach((line, idx) => {
+          if (idx > 0) out.append(document.createTextNode('\n'))
+          out.append(el(RECEIVED.test(line) ? 'bad' : '', line, 'span'))
+        })
+        body.append(out)
+      }
+      row.append(body)
+      const right = [item.count > 1 ? (zh ? `${item.count} 项` : `${item.count}`) : '', item.aside]
+        .filter(Boolean)
+        .join(' · ')
+      row.append(el('aside', right))
+      list.append(row)
+    }
+
+    const nodes = [strip, legend, list]
+    if (folds) {
+      const rest = quiet.length - 1
+      const btn = el(
+        'more',
+        expanded
+          ? zh
+            ? '收起通过项'
+            : 'Hide passing checks'
+          : zh
+            ? `展开其余 ${rest} 项通过的检查`
+            : `Show ${rest} more passing checks`,
+        'button',
+      )
+      btn.type = 'button'
+      btn.addEventListener('click', () => {
+        expanded = !expanded
+        draw()
+      })
+      nodes.push(btn)
+    }
+    box.replaceChildren(...nodes)
+  }
+
+  kettu.card.on('data', (next) => {
+    last = next
+    draw()
+  })
+</script>

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "timeline",
+  "version": "1.0.0",
+  "name": { "en": "Timeline", "zh-CN": "时间线" },
+  "description": {
+    "en": "Events over time, or a day's schedule with free slots and overlaps.",
+    "zh-CN": "按时间排列事件，或画出一天的日程、空档和冲突。"
+  },
+  "use": "tells what happened when, or lays out a day's schedule",
+  "columns": ["Time or 09:00-10:00", "What", "Detail", "State"],
+  "license": "MIT"
+}

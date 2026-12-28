@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "planning",
+    "progress"
+  ],
+  "examples": {
+    "en": [
+      "Show the deployment rollout steps and status",
+      "Track our migration phases"
+    ],
+    "zh-CN": [
+      "展示这次发布各阶段的进度",
+      "列出迁移步骤和当前状态"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/steps",
+  "license": "MIT"
+}

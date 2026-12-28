@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "points",
+  "version": "1.0.0",
+  "name": { "en": "Key points", "zh-CN": "要点清单" },
+  "description": {
+    "en": "Numbered findings, causes or takeaways with optional short figures.",
+    "zh-CN": "带编号的要点、原因或结论清单，可附简短数据。"
+  },
+  "use": "lists key findings, causes or takeaways with short figures",
+  "columns": ["Point", "Why", "Figure"],
+  "license": "MIT"
+}

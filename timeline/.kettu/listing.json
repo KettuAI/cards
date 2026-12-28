@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "planning",
+    "schedule"
+  ],
+  "examples": {
+    "en": [
+      "Walk through the outage timeline",
+      "Check my meetings today for gaps and overlaps"
+    ],
+    "zh-CN": [
+      "把这次故障的时间线理一下",
+      "看看我今天的日程有没有冲突和空档"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/timeline",
+  "license": "MIT"
+}

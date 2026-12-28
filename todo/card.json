@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "todo",
+  "version": "1.0.0",
+  "name": { "en": "Checklist", "zh-CN": "待办清单" },
+  "description": {
+    "en": "Manual steps and copyable commands the user checks off and reports back.",
+    "zh-CN": "列出只有用户本人能做的步骤和可复制命令，勾选后一键回复继续。"
+  },
+  "use": "gives a checklist of manual steps or commands for the user",
+  "columns": ["What", "How"],
+  "options": [{ "name": "submit", "about": "Label for the button that reports completed items" }],
+  "license": "MIT"
+}

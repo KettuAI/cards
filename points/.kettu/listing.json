@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "summary",
+    "analysis"
+  ],
+  "examples": {
+    "en": [
+      "Summarize the top root causes with impact figures",
+      "List the main takeaways as a points card"
+    ],
+    "zh-CN": [
+      "用要点清单总结几个主要原因和影响数据",
+      "把核心结论整理成带编号的要点卡片"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/points",
+  "license": "MIT"
+}

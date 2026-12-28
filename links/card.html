@@ -1,0 +1,150 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  .list {
+    display: grid;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .row:last-child {
+    border-bottom: none;
+  }
+  .main {
+    min-width: 0;
+  }
+  .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .name {
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+  .place {
+    color: var(--text-tertiary);
+    font: 12px/1.3 var(--font-mono);
+    word-break: break-all;
+  }
+  .note {
+    margin-top: 2px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .right {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+  .pill {
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+  }
+  .pill.merged { background: var(--success-tint); color: var(--success); }
+  .pill.open { background: color-mix(in srgb, var(--series-1) 14%, transparent); color: var(--series-1); }
+  .pill.closed { background: var(--danger-tint); color: var(--danger); }
+  .pill.draft { background: var(--warning-tint); color: var(--warning); }
+  .copy {
+    padding: 3px 8px;
+    border: 1px solid var(--border-default);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .copy:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+</style>
+<div id="card" class="list"></div>
+<script>
+  const box = document.getElementById('card')
+  const el = (className, text = '', tag = 'div') => {
+    const node = document.createElement(tag)
+    if (className) node.className = className
+    if (text) node.textContent = text
+    return node
+  }
+  const stateTone = (raw) => {
+    const s = (raw ?? '').trim()
+    if (/^(?:已合并|合并|已修复|修好|已解决|merged|done|fixed|resolved)/i.test(s)) return 'merged'
+    if (/^(?:草稿|draft)/i.test(s)) return 'draft'
+    if (/^(?:已关闭|关闭|closed|declined)/i.test(s)) return 'closed'
+    if (/^(?:开着|打开|待合并|待审|open|review|ready)/i.test(s)) return 'open'
+    return ''
+  }
+  function parseTarget(raw) {
+    const md = /\]\(([^)]+)\)/.exec(raw)
+    const text = (md ? md[1] : raw).trim().replace(/^`([^`]+)`$/, '$1')
+    const urlMatch = /https?:\/\/\S+/i.exec(text)
+    if (!urlMatch) return { place: text, url: '' }
+    const href = urlMatch[0].replace(/[),.;]+$/, '')
+    try {
+      const u = new URL(href)
+      const host = u.host.replace(/^www\./, '')
+      const parts = u.pathname.split('/').filter(Boolean)
+      if (host === 'github.com' && parts.length >= 4) {
+        const [, repo, kind, id] = parts
+        const ref = kind === 'commit' ? id.slice(0, 7) : kind === 'releases' ? parts.at(-1) : `#${id}`
+        return { place: `${repo} ${ref}`, url: u.href }
+      }
+      return { place: host + (parts.length ? `/${parts[0]}` : ''), url: u.href }
+    } catch {
+      return { place: href, url: href }
+    }
+  }
+
+  kettu.card.on('data', ({ rows, language }) => {
+    const zh = /^zh/.test(language)
+    const nodes = rows
+      .filter((r) => (r[0] ?? '').trim() !== '' || (r[1] ?? '').trim() !== '')
+      .map(([name = '', urlCell = '', state = '', note = '']) => {
+        const target = parseTarget(urlCell)
+        const row = el('row')
+        const main = el('main')
+        const top = el('top')
+        top.append(el('name', name.trim() || target.place, 'span'))
+        if (target.place && target.place !== name.trim()) {
+          top.append(el('place', target.place, 'span'))
+        }
+        main.append(top)
+        if (note.trim()) main.append(el('note', note.trim()))
+        row.append(main)
+
+        const right = el('right')
+        const st = state.trim()
+        if (st) right.append(el(`pill ${stateTone(st)}`.trim(), st, 'span'))
+        if (target.url) {
+          const btn = el('copy', zh ? '复制链接' : 'Copy URL', 'button')
+          btn.type = 'button'
+          btn.title = target.url
+          btn.addEventListener('click', () => {
+            navigator.clipboard?.writeText(target.url).catch(() => {})
+            btn.textContent = zh ? '已复制' : 'Copied'
+            setTimeout(() => {
+              btn.textContent = zh ? '复制链接' : 'Copy URL'
+            }, 1400)
+          })
+          right.append(btn)
+        }
+        row.append(right)
+        return row
+      })
+    box.replaceChildren(...nodes)
+  })
+</script>

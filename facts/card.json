@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "facts",
+  "version": "1.0.0",
+  "name": { "en": "Facts", "zh-CN": "信息表" },
+  "description": {
+    "en": "Key-value details of one server, order or setup in a clean two-column grid.",
+    "zh-CN": "以双栏键值网格展示服务器、订单或配置详情，支持一键复制。"
+  },
+  "use": "gives structured key-value details of one server, order or setup",
+  "columns": ["Name", "Value"],
+  "license": "MIT"
+}

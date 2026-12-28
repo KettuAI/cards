@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "files",
+  "version": "1.0.0",
+  "name": { "en": "Changed files", "zh-CN": "文件改动" },
+  "description": {
+    "en": "Files changed in a commit, pull request or diff with added and removed line bars.",
+    "zh-CN": "展示某次提交、PR 或对比涉及的文件改动与增删行数条。"
+  },
+  "use": "summarizes files changed in a commit, pull request or diff outside this turn",
+  "columns": ["Path", "Lines +added -removed", "Note"],
+  "license": "MIT"
+}

@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "code",
+  "version": "1.0.0",
+  "name": { "en": "Annotated code", "zh-CN": "代码讲解" },
+  "description": {
+    "en": "A short code snippet with numbered lines paired beside explanatory callouts.",
+    "zh-CN": "带行号的简短代码片段，与逐行要点注解联动高亮展示。"
+  },
+  "use": "walks through a short code snippet with line-by-line notes",
+  "columns": ["Line", "Code", "Note"],
+  "options": [
+    { "name": "file", "about": "File path shown above the snippet" },
+    { "name": "lang", "about": "Language label shown beside the file" }
+  ],
+  "license": "MIT"
+}

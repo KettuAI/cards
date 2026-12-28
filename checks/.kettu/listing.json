@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "testing"
+  ],
+  "examples": {
+    "en": [
+      "Summarize the CI test results as a checks card",
+      "Report the build and lint checks"
+    ],
+    "zh-CN": [
+      "用检查结果卡片汇总这次 CI 测试情况",
+      "整理一下构建、lint 和单测结果"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/checks",
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "tags": [
+    "cards",
+    "development",
+    "git"
+  ],
+  "examples": {
+    "en": [
+      "Summarize the files changed in PR #482",
+      "Break down what changed between v1.2 and v1.3"
+    ],
+    "zh-CN": [
+      "汇总一下 PR #482 改动了哪些文件",
+      "看看 v1.2 和 v1.3 之间改动最大的几个文件"
+    ]
+  },
+  "homepage": "https://github.com/KettuAI/cards/tree/main/files",
+  "license": "MIT"
+}
