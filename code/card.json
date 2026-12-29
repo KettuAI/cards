@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": { "en": "Annotated code", "zh-CN": "代码讲解" },
   "description": {
-    "en": "A short code snippet with numbered lines paired beside explanatory callouts.",
-    "zh-CN": "带行号的简短代码片段，与逐行要点注解联动高亮展示。"
+    "en": "Short code snippet with numbered line callouts.",
+    "zh-CN": "带行号的简短代码片段，与逐行要点注解联动高亮。"
   },
   "use": "walks through a short code snippet with line-by-line notes",
   "columns": ["Line", "Code", "Note"],

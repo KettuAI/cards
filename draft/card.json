@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": { "en": "Draft", "zh-CN": "草稿" },
   "description": {
-    "en": "An email, message or post you can edit inline, copy, or confirm to send.",
-    "zh-CN": "可直接编辑、复制或确认发送的邮件、通知或公告草稿。"
+    "en": "An email, message or post to edit, copy or send.",
+    "zh-CN": "可直接编辑、复制或确认发送的邮件、通知或公告。"
   },
   "use": "hands over an email, message or post to edit and send",
   "columns": ["Paragraph"],

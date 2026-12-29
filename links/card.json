@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "name": { "en": "Links", "zh-CN": "链接列表" },
   "description": {
-    "en": "Pull requests, issues, pages or sources with status badges and copyable URLs.",
-    "zh-CN": "汇总 PR、Issue、文档或参考链接，带来源标识、状态标签与一键复制。"
+    "en": "Pull requests, issues or docs with status and copy.",
+    "zh-CN": "汇总 PR、Issue 或参考链接，带状态标签与复制。"
   },
   "use": "collects pull requests, issues, pages or references to review",
   "columns": ["Name", "URL", "State", "Note"],

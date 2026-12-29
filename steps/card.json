@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "name": { "en": "Steps", "zh-CN": "阶段进度" },
   "description": {
-    "en": "Staged work along a progress bar and vertical rail with status icons.",
+    "en": "Staged work on a progress bar and vertical rail.",
     "zh-CN": "用进度条和竖向步骤轨展示分阶段工作的进展。"
   },
   "use": "shows how far staged work has come",

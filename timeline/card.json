@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "name": { "en": "Timeline", "zh-CN": "时间线" },
   "description": {
-    "en": "Events over time, or a day's schedule with free slots and overlaps.",
+    "en": "Events in order, or a day's schedule with free slots.",
     "zh-CN": "按时间排列事件，或画出一天的日程、空档和冲突。"
   },
   "use": "tells what happened when, or lays out a day's schedule",

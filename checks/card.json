@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "name": { "en": "Checks", "zh-CN": "检查结果" },
   "description": {
-    "en": "Test, build or review outcomes with a status bar and expandable passing rows.",
+    "en": "Test, build or review checks with a status bar.",
     "zh-CN": "汇总测试、构建或审查结果，带状态条并折叠通过项。"
   },
   "use": "reports test, build, check or review results",
