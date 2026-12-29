@@ -1,5 +1,5 @@
 ```ui checks
-title: 2 of 48 checks failed in checkout
+title: 1 failed and 1 warning across 48 checks
 time: 14.2s
 | Name | State | Detail |
 |---|---|---|

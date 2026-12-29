@@ -55,12 +55,23 @@
     background: var(--bg-subtle);
     font: 12px/1.6 var(--font-mono);
   }
+  .lines {
+    width: max-content;
+    min-width: 100%;
+  }
   .cline {
     display: grid;
-    grid-template-columns: 34px minmax(0, 1fr) auto;
+    grid-template-columns: 34px minmax(max-content, 1fr) auto;
+    grid-template-areas: 'ln src mark';
     gap: 8px;
     align-items: baseline;
     padding: 1px 10px 1px 4px;
+  }
+  .narrow .cline {
+    grid-template-columns: 28px 18px minmax(max-content, 1fr);
+    grid-template-areas: 'ln mark src';
+    gap: 6px;
+    padding: 1px 10px 1px 6px;
   }
   .cline.marked {
     cursor: pointer;
@@ -69,15 +80,18 @@
     background: color-mix(in srgb, var(--series-1) 14%, transparent);
   }
   .ln {
+    grid-area: ln;
     color: var(--text-tertiary);
     text-align: end;
     user-select: none;
   }
   .src {
+    grid-area: src;
     white-space: pre;
     color: var(--text-primary);
   }
   .mark {
+    grid-area: mark;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -89,6 +103,9 @@
     color: var(--series-1);
     font: 11px/1 var(--font-sans);
     font-weight: 600;
+  }
+  .note .mark {
+    grid-area: auto;
   }
   .notes {
     display: grid;
@@ -175,6 +192,7 @@
 
     const layout = el('layout')
     const codeBox = el('code')
+    const lineList = el('lines')
     for (const line of lines) {
       const row = el(
         `cline${line.mark ? ' marked' : ''}${activeMark === line.mark && line.mark !== null ? ' active' : ''}`,
@@ -187,8 +205,9 @@
           draw()
         })
       }
-      codeBox.append(row)
+      lineList.append(row)
     }
+    codeBox.append(lineList)
     layout.append(codeBox)
 
     if (notes.length > 0) {

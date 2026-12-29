@@ -1,7 +1,7 @@
 {
   "format": 1,
   "id": "checks",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": { "en": "Checks", "zh-CN": "检查结果" },
   "description": {
     "en": "Test, build or review checks with a status bar.",
